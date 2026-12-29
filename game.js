@@ -220,6 +220,7 @@
     shake: 0,
     flashColor: null,
     flashAlpha: 0,
+    transitionAlpha: 0,
     corePulse: 0,
 
     // Level & Tutorial Room state
@@ -430,6 +431,7 @@
 
   function setMode(mode) {
     state.mode = mode;
+    state.transitionAlpha = 0.75;
     ui.menuOverlay.classList.toggle("hidden", mode !== "menu");
     ui.pauseOverlay.classList.toggle("hidden", mode !== "paused");
     if (ui.victoryOverlay) ui.victoryOverlay.classList.toggle("hidden", mode !== "victory");
@@ -757,6 +759,7 @@
     // 6) Screen FX decay
     state.shake = Math.max(0, state.shake - dt * 28);
     state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.1);
+    state.transitionAlpha = Math.max(0, state.transitionAlpha - dt * 2.2);
     state.corePulse = Math.max(0, state.corePulse - dt * 3.5);
     ui.rpm.textContent = String(Math.round(state.rpmDisplay));
     const liveMomentumPct = Math.round(state.momentum);
@@ -1097,6 +1100,14 @@
     if (state.flashAlpha > 0.01 && state.flashColor) {
       ctx.fillStyle = state.flashColor;
       ctx.globalAlpha = state.flashAlpha;
+      ctx.fillRect(0, 0, view.width, view.height);
+      ctx.globalAlpha = 1;
+    }
+
+    // Smooth fade transition between menu and levels
+    if (state.transitionAlpha > 0.01) {
+      ctx.fillStyle = "#060b09";
+      ctx.globalAlpha = state.transitionAlpha;
       ctx.fillRect(0, 0, view.width, view.height);
       ctx.globalAlpha = 1;
     }
