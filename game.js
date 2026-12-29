@@ -223,6 +223,24 @@
   };
 
   /* ------------------------------------------------------------------------
+     Wind System (Periodic Gusts & Lulls influencing momentum & visuals)
+     ------------------------------------------------------------------------ */
+  const wind = {
+    direction: 1, // 1 = East/Right, -1 = West/Left
+    strength: 0.65,
+    targetStrength: 0.65,
+    phase: "BREEZE", // "GUST" | "BREEZE" | "LULL"
+    timer: 6,
+    streaks: Array.from({ length: 18 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      len: 35 + Math.random() * 55,
+      speed: 0.6 + Math.random() * 0.8,
+      alpha: 0.08 + Math.random() * 0.14,
+    })),
+  };
+
+  /* ------------------------------------------------------------------------
      Player Character (Wind-Wright Engineer exploring the mechanical deck)
      ------------------------------------------------------------------------ */
   const player = {
@@ -620,6 +638,48 @@
 
     // 8) Update interactive density drums & gear-train momentum transfer
     updateDrums(dt);
+
+    // 9) Update wind gusts & lulls
+    updateWind(dt);
+  }
+
+  function updateWind(dt) {
+    wind.timer -= dt;
+    if (wind.timer <= 0) {
+      const roll = Math.random();
+      if (roll < 0.35) {
+        wind.phase = "GUST";
+        wind.targetStrength = 1.35 + Math.random() * 0.45;
+        wind.timer = 4.5 + Math.random() * 2.5;
+        wind.direction = Math.random() < 0.5 ? 1 : -1;
+      } else if (roll < 0.68) {
+        wind.phase = "LULL";
+        wind.targetStrength = 0.12 + Math.random() * 0.18;
+        wind.timer = 4.0 + Math.random() * 2.5;
+      } else {
+        wind.phase = "BREEZE";
+        wind.targetStrength = 0.55 + Math.random() * 0.3;
+        wind.timer = 5.0 + Math.random() * 2.5;
+      }
+    }
+
+    wind.strength += (wind.targetStrength - wind.strength) * Math.min(1, dt * 1.4);
+
+    // Wind influences centrifuge momentum
+    if (state.mode === "playing") {
+      if (wind.phase === "GUST") {
+        state.momentum = Math.min(100, state.momentum + wind.strength * 4.5 * dt);
+      } else if (wind.phase === "LULL") {
+        state.momentum = Math.max(0, state.momentum - 3.0 * dt);
+      }
+    }
+
+    // Move animated wind streaks across the canvas
+    wind.streaks.forEach((s) => {
+      s.x += (wind.direction * wind.strength * s.speed * 0.22) * dt;
+      if (s.x > 1.15) s.x = -0.15;
+      if (s.x < -0.15) s.x = 1.15;
+    });
   }
 
   function transferGearMomentum(sourceDrumId, deltaSpeed) {
@@ -830,6 +890,7 @@
     drawParticles();
     drawFloatingTexts();
     drawPlayer();
+    drawWindOverlay();
 
     ctx.restore();
 
@@ -1460,6 +1521,53 @@
       ctx.stroke();
     }
 
+    ctx.restore();
+  }
+
+  function drawWindOverlay() {
+    const { width, height } = view;
+
+    // 1) Animated wind streak particles across the environment
+    ctx.save();
+    ctx.lineCap = "round";
+    wind.streaks.forEach((s) => {
+      const sx = s.x * width;
+      const sy = s.y * height;
+      const len = s.len * (0.6 + wind.strength * 0.7);
+      const color =
+        wind.phase === "GUST" ? "rgba(134, 239, 172," : wind.phase === "LULL" ? "rgba(148, 175, 160," : "rgba(74, 222, 128,";
+      ctx.strokeStyle = `${color} ${s.alpha * Math.min(1.3, 0.4 + wind.strength)})`;
+      ctx.lineWidth = wind.phase === "GUST" ? 2 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + wind.direction * len, sy);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 2) Compact top-left wind direction & strength badge
+    ctx.save();
+    ctx.translate(16, 16);
+    ctx.fillStyle = "rgba(14, 22, 18, 0.82)";
+    ctx.strokeStyle = wind.phase === "GUST" ? "rgba(74, 222, 128, 0.75)" : "rgba(184, 149, 93, 0.42)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 142, 42, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    const arrow = wind.direction > 0 ? "→" : "←";
+    ctx.fillStyle = wind.phase === "GUST" ? "#86efac" : wind.phase === "LULL" ? "#98aea1" : "#4ade80";
+    ctx.font = "800 10px ui-monospace, monospace";
+    ctx.fillText(`WIND ${arrow} ${wind.phase}`, 10, 17);
+
+    // Strength bar
+    const barW = 122;
+    const pct = Math.min(1, wind.strength / 1.8);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    ctx.fillRect(10, 26, barW, 6);
+    ctx.fillStyle = wind.phase === "GUST" ? "#4ade80" : wind.phase === "LULL" ? "#64748b" : "#22c55e";
+    ctx.fillRect(10, 26, barW * pct, 6);
     ctx.restore();
   }
 
