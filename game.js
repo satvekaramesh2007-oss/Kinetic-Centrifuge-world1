@@ -190,6 +190,7 @@
     angularVelocity: 0,
     idleSpin: 0.25,
     rpmDisplay: 0,
+    momentum: 0, // 0..100 kinetic momentum meter
 
     // Juice / FX
     shake: 0,
@@ -360,6 +361,7 @@
     state.ringAngle = 0;
     state.angularVelocity = 0;
     state.rpmDisplay = 0;
+    state.momentum = 0;
     state.shake = 0;
     state.flashAlpha = 0;
     state.corePulse = 0;
@@ -417,7 +419,7 @@
   }
 
   function updateHUD() {
-    const momentumPct = Math.min(100, Math.round((state.rpmDisplay / 360) * 100));
+    const momentumPct = Math.round(state.momentum);
     if (ui.timer) ui.timer.textContent = formatTime(state.elapsed);
     if (ui.momentum) ui.momentum.textContent = `${momentumPct}%`;
     if (ui.momentumBar) ui.momentumBar.style.width = `${momentumPct}%`;
@@ -584,7 +586,7 @@
     state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.1);
     state.corePulse = Math.max(0, state.corePulse - dt * 3.5);
     ui.rpm.textContent = String(Math.round(state.rpmDisplay));
-    const liveMomentumPct = Math.min(100, Math.round((state.rpmDisplay / 360) * 100));
+    const liveMomentumPct = Math.round(state.momentum);
     if (ui.timer) ui.timer.textContent = formatTime(state.elapsed);
     if (ui.momentum) ui.momentum.textContent = `${liveMomentumPct}%`;
     if (ui.momentumBar) ui.momentumBar.style.width = `${liveMomentumPct}%`;
@@ -597,13 +599,26 @@
   }
 
   function updateDrums(dt) {
+    let totalDrumSpin = 0;
     drums.forEach((d) => {
       const boostFactor = input.boost ? 1.5 : 1;
       d.angle = normalizeAngle(d.angle + d.rotSpeed * boostFactor * dt);
+      totalDrumSpin += Math.abs(d.rotSpeed);
       d.ores.forEach((o) => {
         o.localAngle = normalizeAngle(o.localAngle + o.drift * dt);
       });
     });
+
+    // Build momentum when ring or drums are actively spinning; decay when idle
+    const isActivelySpinning =
+      input.left || input.right || input.boost || Math.abs(state.angularVelocity) > 0.35 || totalDrumSpin > 0.4;
+    if (isActivelySpinning) {
+      const buildRate = 10 + totalDrumSpin * 4 + (input.boost ? 16 : 0) + Math.abs(state.angularVelocity) * 3;
+      state.momentum = Math.min(100, state.momentum + buildRate * dt);
+    } else {
+      state.momentum = Math.max(0, state.momentum - 14 * dt);
+    }
+
     if (selectedDrumId) {
       updateDrumInspector();
     }
