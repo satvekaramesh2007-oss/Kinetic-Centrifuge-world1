@@ -80,6 +80,23 @@
 
         <canvas id="gameCanvas"></canvas>
 
+        <!-- Selected Density Drum Inspector -->
+        <aside class="drum-inspector hidden" id="drumInspector" aria-live="polite">
+          <div class="inspector-head">
+            <span class="inspector-title" id="drumName">DRUM A</span>
+            <button id="btnCloseInspector" class="inspector-close" type="button" aria-label="Close inspector">×</button>
+          </div>
+          <div class="inspector-row">
+            <span class="gauge-label">ROTATION</span>
+            <strong class="mono accent-green" id="drumRotation">0°</strong>
+          </div>
+          <div class="inspector-row">
+            <span class="gauge-label">SPEED</span>
+            <strong class="mono" id="drumSpeed">0 RPM</strong>
+          </div>
+          <div class="inspector-ores" id="drumOresList"></div>
+        </aside>
+
         <!-- Start / Menu Overlay -->
         <div class="overlay" id="menuOverlay">
           <div class="panel">

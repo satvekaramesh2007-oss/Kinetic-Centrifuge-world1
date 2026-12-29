@@ -67,7 +67,42 @@
     touchLeft: document.getElementById("touchLeft"),
     touchRight: document.getElementById("touchRight"),
     touchBoost: document.getElementById("touchBoost"),
+    drumInspector: document.getElementById("drumInspector"),
+    drumName: document.getElementById("drumName"),
+    drumRotation: document.getElementById("drumRotation"),
+    drumSpeed: document.getElementById("drumSpeed"),
+    drumOresList: document.getElementById("drumOresList"),
+    btnCloseInspector: document.getElementById("btnCloseInspector"),
   };
+
+  /* ------------------------------------------------------------------------
+     Interactive Density Drums with mixed ore colors & shapes
+     ------------------------------------------------------------------------ */
+  const ORE_SHAPES = ["circle", "diamond", "triangle", "hex"];
+
+  function createDrumOres(count) {
+    const ores = [];
+    for (let i = 0; i < count; i++) {
+      const sectorIdx = i % SECTORS.length;
+      ores.push({
+        sectorIdx,
+        color: SECTORS[sectorIdx].color,
+        name: SECTORS[sectorIdx].name,
+        shape: ORE_SHAPES[i % ORE_SHAPES.length],
+        rFrac: 0.22 + Math.random() * 0.56,
+        localAngle: Math.random() * Math.PI * 2,
+        drift: (Math.random() - 0.5) * 0.7,
+        size: 4 + Math.random() * 2.5,
+      });
+    }
+    return ores;
+  }
+
+  const drums = [
+    { id: "drum-a", name: "DRUM A • WEST", x: 140, y: 420, radius: 44, angle: 0, rotSpeed: 0.85, ores: createDrumOres(10) },
+    { id: "drum-b", name: "DRUM B • EAST", x: 660, y: 420, radius: 44, angle: 1.2, rotSpeed: -0.7, ores: createDrumOres(12) },
+  ];
+  let selectedDrumId = null;
 
   /* ------------------------------------------------------------------------
      3. Procedural Web Audio Synthesizer
@@ -234,6 +269,17 @@
     if (player.x < 40 || player.x > view.width - 40) {
       player.x = view.cx;
     }
+
+    // Position flanking interactive density drums inside the viewport
+    const drumR = Math.max(32, Math.min(50, view.ringRadius * 0.22));
+    const drumOffsetX = Math.min(view.width * 0.36, view.ringRadius * 1.48);
+    const drumY = Math.min(deckY - drumR - 14, view.cy + view.ringRadius * 0.28);
+    drums[0].x = Math.max(drumR + 22, view.cx - drumOffsetX);
+    drums[0].y = drumY;
+    drums[0].radius = drumR;
+    drums[1].x = Math.min(view.width - drumR - 22, view.cx + drumOffsetX);
+    drums[1].y = drumY;
+    drums[1].radius = drumR;
 
     canvas.width = Math.floor(view.width * dpr);
     canvas.height = Math.floor(view.height * dpr);
@@ -541,6 +587,45 @@
 
     // 7) Update animated player character on the mechanical deck
     updatePlayer(dt);
+
+    // 8) Update interactive density drums
+    updateDrums(dt);
+  }
+
+  function updateDrums(dt) {
+    drums.forEach((d) => {
+      const boostFactor = input.boost ? 1.5 : 1;
+      d.angle = normalizeAngle(d.angle + d.rotSpeed * boostFactor * dt);
+      d.ores.forEach((o) => {
+        o.localAngle = normalizeAngle(o.localAngle + o.drift * dt);
+      });
+    });
+    if (selectedDrumId) {
+      updateDrumInspector();
+    }
+  }
+
+  function updateDrumInspector() {
+    const drum = drums.find((d) => d.id === selectedDrumId);
+    if (!drum || !ui.drumInspector) return;
+    ui.drumInspector.classList.remove("hidden");
+    ui.drumName.textContent = drum.name;
+    const deg = Math.round((drum.angle * 180) / Math.PI) % 360;
+    ui.drumRotation.textContent = `${deg}°`;
+    const rpm = Math.round(Math.abs(drum.rotSpeed) * (input.boost ? 1.5 : 1) * 60);
+    ui.drumSpeed.textContent = `${rpm} RPM`;
+
+    const counts = {};
+    drum.ores.forEach((o) => {
+      counts[o.name] = counts[o.name] || { count: 0, color: o.color };
+      counts[o.name].count += 1;
+    });
+    ui.drumOresList.innerHTML = Object.entries(counts)
+      .map(
+        ([name, info]) =>
+          `<div class="ore-chip"><span class="ore-swatch" style="background:${info.color}"></span><span>${name}</span><strong>${info.count}</strong></div>`
+      )
+      .join("");
   }
 
   function updatePlayer(dt) {
@@ -639,6 +724,7 @@
 
     drawChamberBackground();
     drawEnvironmentGearsAndSculptures();
+    drawDensityDrums();
     drawPulses();
     drawCentrifugeRing();
     drawEmitterCore();
@@ -865,6 +951,102 @@
     ctx.arc(0, 0, 5, 0, CONFIG.twoPi);
     ctx.fill();
     ctx.restore();
+  }
+
+  function drawOreShape(x, y, size, shape, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (shape === "circle") {
+      ctx.arc(0, 0, size, 0, CONFIG.twoPi);
+    } else if (shape === "diamond") {
+      ctx.moveTo(0, -size * 1.15);
+      ctx.lineTo(size, 0);
+      ctx.lineTo(0, size * 1.15);
+      ctx.lineTo(-size, 0);
+      ctx.closePath();
+    } else if (shape === "triangle") {
+      ctx.moveTo(0, -size * 1.1);
+      ctx.lineTo(size * 1.05, size * 0.9);
+      ctx.lineTo(-size * 1.05, size * 0.9);
+      ctx.closePath();
+    } else {
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const px = Math.cos(a) * size;
+        const py = Math.sin(a) * size;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDensityDrums() {
+    drums.forEach((d) => {
+      const isSelected = d.id === selectedDrumId;
+      ctx.save();
+      ctx.translate(d.x, d.y);
+
+      // Selection halo
+      if (isSelected) {
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 3;
+        ctx.shadowColor = "rgba(74, 222, 128, 0.85)";
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.radius + 7, 0, CONFIG.twoPi);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Metallic drum casing
+      ctx.fillStyle = "#121b17";
+      ctx.strokeStyle = isSelected ? "#4ade80" : "#b8955d";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, d.radius, 0, CONFIG.twoPi);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rotating inner vane spokes
+      ctx.save();
+      ctx.rotate(d.angle);
+      ctx.strokeStyle = "rgba(184, 149, 93, 0.25)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const a = (i * CONFIG.twoPi) / 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * (d.radius - 4), Math.sin(a) * (d.radius - 4));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Mixed ore particles inside drum
+      d.ores.forEach((o) => {
+        const a = d.angle + o.localAngle;
+        const ox = Math.cos(a) * d.radius * o.rFrac;
+        const oy = Math.sin(a) * d.radius * o.rFrac;
+        drawOreShape(ox, oy, o.size, o.shape, o.color);
+      });
+
+      // Center cap
+      ctx.fillStyle = "#b8955d";
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, CONFIG.twoPi);
+      ctx.fill();
+
+      // Label below drum
+      ctx.fillStyle = isSelected ? "#86efac" : "#98aea1";
+      ctx.font = "700 9px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(d.name.split(" • ")[0], 0, d.radius + 16);
+      ctx.restore();
+    });
   }
 
   function drawEnvironmentGearsAndSculptures() {
@@ -1220,6 +1402,19 @@
       const rect = canvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
+
+      // Check interactive density drums first
+      for (const drum of drums) {
+        if (Math.hypot(px - drum.x, py - drum.y) <= drum.radius + 8) {
+          selectedDrumId = drum.id;
+          drum.rotSpeed += (drum.rotSpeed >= 0 ? 0.35 : -0.35);
+          player.direction = drum.x >= player.x ? 1 : -1;
+          triggerPlayerInteract();
+          updateDrumInspector();
+          return;
+        }
+      }
+
       const mech = getMechanismAt(px, py);
       if (mech) {
         activateMechanism(mech);
@@ -1260,6 +1455,13 @@
       Sound.enabled = !Sound.enabled;
       ui.btnAudio.textContent = Sound.enabled ? "🔊" : "🔇";
     });
+
+    if (ui.btnCloseInspector) {
+      ui.btnCloseInspector.addEventListener("click", () => {
+        selectedDrumId = null;
+        ui.drumInspector.classList.add("hidden");
+      });
+    }
 
     // On-screen touch / mouse hold buttons
     const bindHold = (el, prop) => {

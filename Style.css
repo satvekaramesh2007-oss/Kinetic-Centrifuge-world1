@@ -364,6 +364,89 @@ body {
   cursor: grabbing;
 }
 
+/* ---------- Selected Density Drum Inspector ---------- */
+.drum-inspector {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 210px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(24, 34, 30, 0.94) 0%, rgba(12, 19, 16, 0.94) 100%);
+  border: 1px solid var(--border-energy);
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.18), 0 8px 24px rgba(0, 0, 0, 0.55);
+  z-index: 16;
+  font-size: 0.78rem;
+}
+
+.drum-inspector.hidden {
+  display: none;
+}
+
+.inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(184, 149, 93, 0.28);
+}
+
+.inspector-title {
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--bronze-bright);
+  font-size: 0.72rem;
+}
+
+.inspector-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.inspector-close:hover {
+  color: var(--energy-green);
+}
+
+.inspector-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.inspector-ores {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ore-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.32);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.ore-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
 /* ---------- Overlays & Panels ---------- */
 .overlay {
   position: absolute;
