@@ -55,6 +55,13 @@
     btnAudio: document.getElementById("btnAudio"),
     btnPause: document.getElementById("btnPause"),
     btnStart: document.getElementById("btnStart"),
+    btnTutorial: document.getElementById("btnTutorial"),
+    btnExitTutorial: document.getElementById("btnExitTutorial"),
+    tutorialCard: document.getElementById("tutorialCard"),
+    tutStepNum: document.getElementById("tutStepNum"),
+    tutTitle: document.getElementById("tutTitle"),
+    tutDesc: document.getElementById("tutDesc"),
+    tutDots: document.getElementById("tutDots"),
     btnResume: document.getElementById("btnResume"),
     btnRestartFromPause: document.getElementById("btnRestartFromPause"),
     btnRestart: document.getElementById("btnRestart"),
@@ -198,6 +205,10 @@
     flashColor: null,
     flashAlpha: 0,
     corePulse: 0,
+
+    // Tutorial Room state
+    tutorial: false,
+    tutStep: 0, // 0..4 (4 = complete)
 
     // Spawner
     spawnTimer: 0.6,
@@ -404,9 +415,51 @@
     ui.btnPause.textContent = mode === "paused" ? "▶" : "⏸";
   }
 
+  function startTutorial() {
+    Sound.ensure();
+    resetState();
+    state.tutorial = true;
+    state.tutStep = 0;
+    selectedDrumId = null;
+    drums[0].ores = createDrumOres(6).map((o, i) => ({
+      ...o,
+      sectorIdx: i % 2,
+      color: SECTORS[i % 2].color,
+      name: SECTORS[i % 2].name,
+    }));
+    drums[0].rotSpeed = 0.5;
+    drums[0].stalled = false;
+    drums[1].rotSpeed = 0;
+    if (ui.tutorialCard) ui.tutorialCard.classList.remove("hidden");
+    updateTutorialUI();
+    setMode("playing");
+  }
+
+  function updateTutorialUI() {
+    if (!ui.tutorialCard) return;
+    const steps = [
+      { title: "Drum Alignment", desc: "Click DRUM A to select and inspect its angle." },
+      { title: "Rotation", desc: "Spin DRUM A faster using Q / R, the slider, or ⟲ / ⟳." },
+      { title: "Momentum", desc: "Keep spinning until Momentum reaches 25%+." },
+      { title: "Ore Separation", desc: "Match 3 separated ores to the outer collector ring." },
+      { title: "Tutorial Complete!", desc: "You mastered alignment, rotation, momentum, and separation." },
+    ];
+    const info = steps[Math.min(4, state.tutStep)];
+    ui.tutStepNum.textContent = String(Math.min(4, state.tutStep + 1));
+    ui.tutTitle.textContent = info.title;
+    ui.tutDesc.textContent = info.desc;
+    const dots = ui.tutDots.querySelectorAll(".tut-dot");
+    dots.forEach((dot, idx) => {
+      dot.classList.toggle("done", idx < state.tutStep);
+      dot.classList.toggle("active", idx === state.tutStep);
+    });
+  }
+
   function startGame() {
     Sound.ensure();
     resetState();
+    state.tutorial = false;
+    if (ui.tutorialCard) ui.tutorialCard.classList.add("hidden");
     setMode("playing");
   }
 
@@ -644,6 +697,15 @@
 
     // 9) Update wind gusts & lulls
     updateWind(dt);
+
+    // 10) Advance tutorial room steps
+    if (state.tutorial) {
+      if (state.tutStep === 0 && selectedDrumId === "drum-a") state.tutStep = 1;
+      else if (state.tutStep === 1 && Math.abs(drums[0].rotSpeed) >= 1.2) state.tutStep = 2;
+      else if (state.tutStep === 2 && state.momentum >= 25) state.tutStep = 3;
+      else if (state.tutStep === 3 && state.captured >= 3) state.tutStep = 4;
+      updateTutorialUI();
+    }
   }
 
   function updateWind(dt) {
@@ -1785,6 +1847,8 @@
 
     // UI buttons
     ui.btnStart.addEventListener("click", startGame);
+    if (ui.btnTutorial) ui.btnTutorial.addEventListener("click", startTutorial);
+    if (ui.btnExitTutorial) ui.btnExitTutorial.addEventListener("click", startGame);
     ui.btnPause.addEventListener("click", togglePause);
     ui.btnResume.addEventListener("click", togglePause);
     ui.btnRestart.addEventListener("click", startGame);

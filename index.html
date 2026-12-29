@@ -86,6 +86,22 @@
 
         <canvas id="gameCanvas"></canvas>
 
+        <!-- Step-by-Step Tutorial Room Guide -->
+        <aside class="tutorial-card hidden" id="tutorialCard" aria-live="polite">
+          <div class="inspector-head">
+            <span class="inspector-title">TUTORIAL ROOM • STEP <span id="tutStepNum">1</span>/4</span>
+            <button id="btnExitTutorial" class="inspector-close" type="button" aria-label="Exit tutorial">×</button>
+          </div>
+          <strong class="tut-title" id="tutTitle">Drum Alignment</strong>
+          <p class="tut-desc" id="tutDesc">Click DRUM A to select and inspect its rotation.</p>
+          <div class="tut-dots" id="tutDots">
+            <span class="tut-dot active"></span>
+            <span class="tut-dot"></span>
+            <span class="tut-dot"></span>
+            <span class="tut-dot"></span>
+          </div>
+        </aside>
+
         <!-- Selected Density Drum Inspector -->
         <aside class="drum-inspector hidden" id="drumInspector" aria-live="polite">
           <div class="inspector-head">
@@ -128,7 +144,10 @@
               <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
             </div>
 
+            <div class="btn-row">
             <button id="btnStart" class="primary-btn" type="button">ENGAGE TURBINE</button>
+            <button id="btnTutorial" class="secondary-btn" type="button">TUTORIAL ROOM</button>
+          </div>
           </div>
         </div>
 
