@@ -618,11 +618,29 @@
     // 7) Update animated player character on the mechanical deck
     updatePlayer(dt);
 
-    // 8) Update interactive density drums
+    // 8) Update interactive density drums & gear-train momentum transfer
     updateDrums(dt);
   }
 
+  function transferGearMomentum(sourceDrumId, deltaSpeed) {
+    const src = drums.find((d) => d.id === sourceDrumId);
+    const dst = drums.find((d) => d.id !== sourceDrumId);
+    if (!src || !dst) return;
+    // Interlocking gear transfer ratio (counter-rotation coupling)
+    const coupling = -0.65;
+    dst.rotSpeed = Math.max(-5, Math.min(5, dst.rotSpeed + deltaSpeed * coupling));
+  }
+
   function updateDrums(dt) {
+    // Gentle continuous gear coupling so connected drums respond to each other
+    const a = drums[0];
+    const b = drums[1];
+    if (a && b) {
+      const targetB = -a.rotSpeed * 0.72;
+      const diff = (targetB - b.rotSpeed) * Math.min(1, dt * 0.45);
+      b.rotSpeed += diff;
+    }
+
     let totalDrumSpin = 0;
     drums.forEach((d) => {
       const boostFactor = input.boost ? 1.5 : 1;
@@ -1066,7 +1084,41 @@
     ctx.restore();
   }
 
+  function drawGearBridge() {
+    const a = drums[0];
+    const b = drums[1];
+    if (!a || !b) return;
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+
+    // Metallic drive shaft conduit linking Drum A and Drum B
+    ctx.save();
+    ctx.strokeStyle = "rgba(184, 149, 93, 0.32)";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = state.momentum > 10 ? "rgba(74, 222, 128, 0.55)" : "rgba(74, 222, 128, 0.18)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3 interlocking transfer gears along the shaft
+    const gearR = Math.max(15, Math.min(26, dist * 0.045));
+    const linkAngle = a.angle * 1.15;
+    drawGear(a.x + (midX - a.x) * 0.38, midY, gearR, 10, -linkAngle, "#2b3b34");
+    drawGear(midX, midY, gearR * 1.25, 12, linkAngle * 0.85, "#33443c");
+    drawGear(b.x + (midX - b.x) * 0.38, midY, gearR, 10, -linkAngle, "#2b3b34");
+  }
+
   function drawDensityDrums() {
+    drawGearBridge();
     drums.forEach((d) => {
       const isSelected = d.id === selectedDrumId;
       ctx.save();
@@ -1473,11 +1525,17 @@
       }
       if (k === "q" && selectedDrumId) {
         const d = drums.find((item) => item.id === selectedDrumId);
-        if (d) d.rotSpeed = Math.max(-5, d.rotSpeed - 0.5);
+        if (d) {
+          d.rotSpeed = Math.max(-5, d.rotSpeed - 0.5);
+          transferGearMomentum(d.id, -0.5);
+        }
       }
       if (k === "r" && selectedDrumId) {
         const d = drums.find((item) => item.id === selectedDrumId);
-        if (d) d.rotSpeed = Math.min(5, d.rotSpeed + 0.5);
+        if (d) {
+          d.rotSpeed = Math.min(5, d.rotSpeed + 0.5);
+          transferGearMomentum(d.id, 0.5);
+        }
       }
       if ((k === "p" || k === "escape") && (state.mode === "playing" || state.mode === "paused")) {
         togglePause();
@@ -1512,7 +1570,9 @@
       for (const drum of drums) {
         if (Math.hypot(px - drum.x, py - drum.y) <= drum.radius + 8) {
           selectedDrumId = drum.id;
-          drum.rotSpeed += (drum.rotSpeed >= 0 ? 0.35 : -0.35);
+          const nudge = drum.rotSpeed >= 0 ? 0.35 : -0.35;
+          drum.rotSpeed = Math.max(-5, Math.min(5, drum.rotSpeed + nudge));
+          transferGearMomentum(drum.id, nudge);
           player.direction = drum.x >= player.x ? 1 : -1;
           triggerPlayerInteract();
           updateDrumInspector();
