@@ -103,8 +103,8 @@
   }
 
   const drums = [
-    { id: "drum-a", name: "DRUM A • WEST", x: 140, y: 420, radius: 44, angle: 0, rotSpeed: 0.85, ores: createDrumOres(10) },
-    { id: "drum-b", name: "DRUM B • EAST", x: 660, y: 420, radius: 44, angle: 1.2, rotSpeed: -0.7, ores: createDrumOres(12) },
+    { id: "drum-a", name: "DRUM A • WEST", x: 140, y: 420, radius: 44, angle: 0, rotSpeed: 0.85, ejectTimer: 1.8, flash: 0, ores: createDrumOres(10) },
+    { id: "drum-b", name: "DRUM B • EAST", x: 660, y: 420, radius: 44, angle: 1.2, rotSpeed: -0.7, ejectTimer: 2.2, flash: 0, ores: createDrumOres(12) },
   ];
   let selectedDrumId = null;
 
@@ -607,6 +607,40 @@
       d.ores.forEach((o) => {
         o.localAngle = normalizeAngle(o.localAngle + o.drift * dt);
       });
+      d.flash = Math.max(0, (d.flash || 0) - dt * 2.8);
+
+      // Separate & launch mixed ores from spinning drums toward the outer collector ring
+      if (state.mode === "playing" && Math.abs(d.rotSpeed) >= 0.45) {
+        d.ejectTimer -= dt * (0.65 + Math.abs(d.rotSpeed) * 0.45);
+        if (d.ejectTimer <= 0) {
+          d.ejectTimer = 2.4;
+          if (d.ores.length > 0) {
+            const separated = d.ores.shift();
+            d.flash = 1;
+            spawnBurst(d.x, d.y, separated.color, 8, 35, 110);
+            spawnPulse(d.radius + 6, separated.color, 2.5);
+            // Launch ore from center outward with matching sector color
+            const sectorIdx = separated.sectorIdx;
+            const arcSpan = CONFIG.twoPi / SECTORS.length;
+            const targetAngle = state.ringAngle + (sectorIdx + 0.5) * arcSpan + (Math.random() - 0.5) * 0.25;
+            state.cores.push({
+              angle: normalizeAngle(targetAngle),
+              angularDrift: 0,
+              radius: 22,
+              radialSpeed: CONFIG.baseRadialSpeed * 1.15,
+              size: 9.5,
+              sectorIndex: sectorIdx,
+              isWild: false,
+              shape: separated.shape,
+              trail: [],
+            });
+            // Replenish drum so separation continues smoothly
+            if (d.ores.length < 4) {
+              d.ores.push(...createDrumOres(4));
+            }
+          }
+        }
+      }
     });
 
     // Build momentum when ring or drums are actively spinning; decay when idle
@@ -1013,14 +1047,14 @@
       ctx.save();
       ctx.translate(d.x, d.y);
 
-      // Selection halo
-      if (isSelected) {
-        ctx.strokeStyle = "#4ade80";
-        ctx.lineWidth = 3;
+      // Selection halo or ejection flash
+      if (isSelected || d.flash > 0.05) {
+        ctx.strokeStyle = d.flash > 0.05 ? "#86efac" : "#4ade80";
+        ctx.lineWidth = d.flash > 0.05 ? 4 : 3;
         ctx.shadowColor = "rgba(74, 222, 128, 0.85)";
-        ctx.shadowBlur = 16;
+        ctx.shadowBlur = d.flash > 0.05 ? 24 : 16;
         ctx.beginPath();
-        ctx.arc(0, 0, d.radius + 7, 0, CONFIG.twoPi);
+        ctx.arc(0, 0, d.radius + 7 + (d.flash || 0) * 5, 0, CONFIG.twoPi);
         ctx.stroke();
         ctx.shadowBlur = 0;
       }
