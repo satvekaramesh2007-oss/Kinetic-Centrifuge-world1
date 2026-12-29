@@ -184,6 +184,41 @@
     breach() {
       this.playTone(170, 0.24, "sawtooth", 0.09, 62);
     },
+
+    gearTick() {
+      this.playTone(110, 0.05, "square", 0.025, 85);
+    },
+
+    separate() {
+      this.playTone(460, 0.09, "sine", 0.05, 720);
+    },
+
+    windGust() {
+      this.playTone(140, 0.45, "triangle", 0.03, 95);
+    },
+
+    ambientNode: null,
+    ambientGain: null,
+    startAmbient() {
+      const ac = this.ensure();
+      if (!ac || this.ambientNode) return;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(58, ac.currentTime);
+      gain.gain.setValueAtTime(0.018, ac.currentTime);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      this.ambientNode = osc;
+      this.ambientGain = gain;
+    },
+    setMuted(muted) {
+      this.enabled = !muted;
+      if (this.ambientGain && this.ctx) {
+        this.ambientGain.gain.setValueAtTime(muted ? 0 : 0.018, this.ctx.currentTime);
+      }
+    },
   };
 
   /* ------------------------------------------------------------------------
@@ -812,6 +847,7 @@
         wind.targetStrength = 1.35 + Math.random() * 0.45;
         wind.timer = 4.5 + Math.random() * 2.5;
         wind.direction = Math.random() < 0.5 ? 1 : -1;
+        Sound.windGust();
       } else if (roll < 0.68) {
         wind.phase = "LULL";
         wind.targetStrength = 0.12 + Math.random() * 0.18;
@@ -893,6 +929,7 @@
           if (d.ores.length > 0) {
             const separated = d.ores.shift();
             d.flash = 1;
+            Sound.separate();
             spawnBurst(d.x, d.y, separated.color, 8, 35, 110);
             spawnPulse(d.radius + 6, separated.color, 2.5);
             // Launch ore from center outward with matching sector color
@@ -1988,7 +2025,7 @@
     }
     if (ui.btnToggleSfx) {
       ui.btnToggleSfx.addEventListener("click", () => {
-        Sound.enabled = !Sound.enabled;
+        Sound.setMuted(Sound.enabled);
         ui.btnAudio.textContent = Sound.enabled ? "🔊" : "🔇";
         ui.btnToggleSfx.textContent = Sound.enabled ? "SFX: ON" : "SFX: OFF";
       });
@@ -2012,8 +2049,9 @@
     ui.btnRestartFromPause.addEventListener("click", startGame);
 
     ui.btnAudio.addEventListener("click", () => {
-      Sound.enabled = !Sound.enabled;
+      Sound.setMuted(Sound.enabled);
       ui.btnAudio.textContent = Sound.enabled ? "🔊" : "🔇";
+      if (ui.btnToggleSfx) ui.btnToggleSfx.textContent = Sound.enabled ? "SFX: ON" : "SFX: OFF";
     });
 
     if (ui.btnCloseInspector) {
