@@ -46,6 +46,7 @@
     momentum: document.getElementById("hudMomentum"),
     momentumBar: document.getElementById("momentumBar"),
     ores: document.getElementById("hudOres"),
+    objective: document.getElementById("hudObjective"),
     score: document.getElementById("hudScore"),
     best: document.getElementById("hudBest"),
     combo: document.getElementById("hudCombo"),
@@ -446,6 +447,7 @@
     if (ui.momentum) ui.momentum.textContent = `${momentumPct}%`;
     if (ui.momentumBar) ui.momentumBar.style.width = `${momentumPct}%`;
     if (ui.ores) ui.ores.textContent = String(state.captured);
+    if (ui.objective) ui.objective.textContent = getCurrentObjective();
     ui.score.textContent = String(state.score);
     ui.best.textContent = String(state.best);
     ui.combo.textContent = `x${state.combo}`;
@@ -632,6 +634,7 @@
     if (ui.timer) ui.timer.textContent = formatTime(state.elapsed);
     if (ui.momentum) ui.momentum.textContent = `${liveMomentumPct}%`;
     if (ui.momentumBar) ui.momentumBar.style.width = `${liveMomentumPct}%`;
+    if (ui.objective) ui.objective.textContent = getCurrentObjective();
 
     // 7) Update animated player character on the mechanical deck
     updatePlayer(dt);
@@ -824,7 +827,24 @@
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
-    // Strictly clamp inside playable area
+    // Strictly clamp inside playable area (platform bounds)
+    player.x = Math.max(minX, Math.min(maxX, player.x));
+    player.y = Math.max(deckTop, Math.min(deckBottom, player.y));
+
+    // Collision resolution: player vs density drums & nearby gears
+    const playerRadius = 16;
+    const playerCenterY = player.y - 16;
+    drums.forEach((d) => {
+      const dx = player.x - d.x;
+      const dy = playerCenterY - d.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = d.radius + playerRadius;
+      if (dist > 0.001 && dist < minDist) {
+        const push = minDist - dist;
+        player.x += (dx / dist) * push;
+        player.y += (dy / dist) * push * 0.4;
+      }
+    });
     player.x = Math.max(minX, Math.min(maxX, player.x));
     player.y = Math.max(deckTop, Math.min(deckBottom, player.y));
 
@@ -872,6 +892,14 @@
     } else {
       state.angularVelocity += (mech.id === "gear-l" ? -1 : 1) * 1.8;
     }
+  }
+
+  function getCurrentObjective() {
+    if (drums.some((d) => d.stalled)) return "⚠ RESTART STALLED DRUM";
+    if (state.momentum < 25) return "BUILD MOMENTUM (25%+)";
+    if (state.captured < 10) return `COLLECT ORES ${state.captured}/10`;
+    if (state.captured < 25) return `REFINE ORES ${state.captured}/25`;
+    return `OVERDRIVE • ${state.captured} ORES`;
   }
 
   function triggerPlayerInteract() {
