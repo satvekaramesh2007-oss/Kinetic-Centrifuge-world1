@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kinetic Centrifuge</title>
+  <link rel="stylesheet" href="Style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud-bar" aria-label="Game status">
+      <div class="hud-brand">
+        <span class="brand-dot"></span>
+        <h1>KINETIC CENTRIFUGE</h1>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="hudScore">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">BEST</span>
+          <span class="stat-value" id="hudBest">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">COMBO</span>
+          <span class="stat-value accent" id="hudCombo">x1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">RPM</span>
+          <span class="stat-value" id="hudRpm">0</span>
+        </div>
+        <div class="stat-box integrity-box">
+          <span class="stat-label">SHIELD</span>
+          <div class="integrity-pips" id="hudIntegrity" aria-label="Shield integrity">
+            <span class="pip active"></span>
+            <span class="pip active"></span>
+            <span class="pip active"></span>
+            <span class="pip active"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btnAudio" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btnPause" class="icon-btn" type="button" title="Pause" aria-label="Pause" disabled>⏸</button>
+      </div>
+    </header>
+
+    <!-- Main Canvas Area -->
+    <main class="stage-wrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start / Menu Overlay -->
+      <div class="overlay" id="menuOverlay">
+        <div class="panel">
+          <p class="eyebrow">CONTAINMENT LAB 01</p>
+          <h2>KINETIC CENTRIFUGE</h2>
+          <p class="panel-desc">
+            Rotate the containment ring to catch outward-flying isotopes in their matching color arc.
+            Hold boost to spin up centrifugal velocity for bonus multipliers.
+          </p>
+
+          <div class="controls-grid">
+            <div class="control-item"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd><span>Rotate Ring</span></div>
+            <div class="control-item"><kbd>Space</kbd> / <kbd>Hold</kbd><span>Kinetic Boost</span></div>
+            <div class="control-item"><kbd>Drag</kbd><span>Aim Directly</span></div>
+            <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
+          </div>
+
+          <button id="btnStart" class="primary-btn" type="button">START CENTRIFUGE</button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="panel compact">
+          <h2>PAUSED</h2>
+          <p class="panel-desc">Containment field stabilized.</p>
+          <div class="btn-row">
+            <button id="btnResume" class="primary-btn" type="button">RESUME</button>
+            <button id="btnRestartFromPause" class="secondary-btn" type="button">RESTART</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="panel compact">
+          <p class="eyebrow danger">CONTAINMENT BREACH</p>
+          <h2>RUN COMPLETE</h2>
+          <div class="summary-grid">
+            <div class="summary-cell">
+              <span class="stat-label">FINAL SCORE</span>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div class="summary-cell">
+              <span class="stat-label">BEST SCORE</span>
+              <strong id="finalBest">0</strong>
+            </div>
+            <div class="summary-cell">
+              <span class="stat-label">CAPTURED</span>
+              <strong id="finalCaptured">0</strong>
+            </div>
+            <div class="summary-cell">
+              <span class="stat-label">MAX COMBO</span>
+              <strong id="finalMaxCombo">x1</strong>
+            </div>
+          </div>
+          <button id="btnRestart" class="primary-btn" type="button">RUN AGAIN</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Touch / Quick Controls Bar -->
+    <footer class="control-bar">
+      <div class="hint-text">Match isotope color to ring gate • Gold cores match any gate</div>
+      <div class="touch-controls">
+        <button id="touchLeft" class="touch-btn" type="button" aria-label="Rotate Left">⟲</button>
+        <button id="touchBoost" class="touch-btn boost" type="button" aria-label="Kinetic Boost">BOOST</button>
+        <button id="touchRight" class="touch-btn" type="button" aria-label="Rotate Right">⟳</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
