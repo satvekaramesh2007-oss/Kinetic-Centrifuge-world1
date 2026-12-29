@@ -526,6 +526,7 @@
     }
 
     drawChamberBackground();
+    drawEnvironmentGearsAndSculptures();
     drawPulses();
     drawCentrifugeRing();
     drawEmitterCore();
@@ -543,51 +544,284 @@
   }
 
   function drawChamberBackground() {
-    const { cx, cy, ringRadius } = view;
+    const { width, height, cx, cy, ringRadius } = view;
 
-    // Subtle radial chamber glow
-    const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, ringRadius * 1.45);
-    grad.addColorStop(0, "rgba(34, 211, 238, 0.14)");
-    grad.addColorStop(0.55, "rgba(15, 25, 48, 0.18)");
-    grad.addColorStop(1, "rgba(6, 9, 17, 0)");
-    ctx.fillStyle = grad;
+    // 1) Atmospheric nature-industrial gradient backdrop
+    const bgGrad = ctx.createRadialGradient(cx, cy * 0.88, ringRadius * 0.12, cx, cy, Math.max(width, height) * 0.78);
+    bgGrad.addColorStop(0, "rgba(38, 86, 56, 0.36)");
+    bgGrad.addColorStop(0.45, "rgba(18, 36, 28, 0.55)");
+    bgGrad.addColorStop(1, "rgba(6, 11, 9, 0.96)");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // 2) Subtle diagonal wind-current ribbons in the background
+    ctx.save();
+    ctx.strokeStyle = "rgba(134, 239, 172, 0.055)";
+    ctx.lineWidth = 1.5;
+    const windShift = (state.elapsed * 32 + state.ringAngle * 40) % 180;
+    for (let i = -2; i < 10; i++) {
+      const y = (i * height) / 7;
+      ctx.beginPath();
+      ctx.moveTo(-60, y + 18);
+      ctx.bezierCurveTo(
+        width * 0.33,
+        y - 24 + Math.sin(windShift * 0.03 + i) * 14,
+        width * 0.66,
+        y + 24 - Math.cos(windShift * 0.03 + i) * 14,
+        width + 60,
+        y - 12
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3) Lower mechanical deck / horizon platform
+    const deckY = Math.min(height - 18, cy + ringRadius * 0.88);
+    ctx.save();
+    const deckGrad = ctx.createLinearGradient(0, deckY, 0, height);
+    deckGrad.addColorStop(0, "rgba(42, 56, 50, 0.85)");
+    deckGrad.addColorStop(1, "rgba(12, 18, 15, 0.96)");
+    ctx.fillStyle = deckGrad;
+    ctx.fillRect(0, deckY, width, height - deckY);
+
+    // Top metallic rail & green energy conduit on deck
+    ctx.fillStyle = "rgba(184, 149, 93, 0.5)";
+    ctx.fillRect(0, deckY, width, 2);
+    ctx.fillStyle = "rgba(74, 222, 128, 0.35)";
+    ctx.fillRect(0, deckY + 6, width, 2);
+
+    // Vertical truss supports rising to the collector ring
+    ctx.strokeStyle = "rgba(120, 146, 132, 0.25)";
+    ctx.lineWidth = 4;
+    for (const side of [-1, 1]) {
+      const x1 = cx + side * ringRadius * 0.58;
+      const x2 = cx + side * ringRadius * 0.95;
+      ctx.beginPath();
+      ctx.moveTo(x1, cy + ringRadius * 0.68);
+      ctx.lineTo(x2, deckY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.16)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, cy + ringRadius * 0.68);
+      ctx.lineTo(x2, deckY);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(120, 146, 132, 0.25)";
+      ctx.lineWidth = 4;
+    }
+    ctx.restore();
+
+    // 4) Recessed chamber floor & concentric measurement guides
+    ctx.save();
+    const chamberGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, ringRadius * 1.02);
+    chamberGrad.addColorStop(0, "rgba(26, 62, 42, 0.42)");
+    chamberGrad.addColorStop(0.75, "rgba(9, 17, 13, 0.82)");
+    chamberGrad.addColorStop(1, "rgba(6, 11, 9, 0.92)");
+    ctx.fillStyle = chamberGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, ringRadius * 1.45, 0, CONFIG.twoPi);
+    ctx.arc(cx, cy, ringRadius * 1.02, 0, CONFIG.twoPi);
     ctx.fill();
 
-    // Concentric guide rings
-    ctx.strokeStyle = "rgba(120, 175, 255, 0.09)";
+    ctx.strokeStyle = "rgba(134, 239, 172, 0.11)";
     ctx.lineWidth = 1;
-    for (const ratio of [0.32, 0.56, 0.78, 1.12]) {
+    for (const ratio of [0.3, 0.55, 0.78]) {
       ctx.beginPath();
       ctx.arc(cx, cy, ringRadius * ratio, 0, CONFIG.twoPi);
       ctx.stroke();
     }
 
-    // Slowly rotating turbine crosshair behind the chamber
-    ctx.save();
+    // Inner rotating turbine spokes behind flying ores
     ctx.translate(cx, cy);
     ctx.rotate(state.ringAngle * 0.35);
-    ctx.strokeStyle = "rgba(120, 175, 255, 0.08)";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(184, 149, 93, 0.13)";
+    ctx.lineWidth = 2;
     for (let i = 0; i < 8; i++) {
       const a = (i * CONFIG.twoPi) / 8;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 26, Math.sin(a) * 26);
-      ctx.lineTo(Math.cos(a) * ringRadius * 0.94, Math.sin(a) * ringRadius * 0.94);
+      ctx.moveTo(Math.cos(a) * 28, Math.sin(a) * 28);
+      ctx.lineTo(Math.cos(a) * ringRadius * 0.92, Math.sin(a) * ringRadius * 0.92);
       ctx.stroke();
     }
     ctx.restore();
   }
 
+  function drawGear(x, y, radius, teeth, angle, metalColor = "#2f3d37") {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    // Gear teeth silhouette
+    const outerR = radius + 6;
+    const innerR = radius - 3;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = (i / teeth) * CONFIG.twoPi;
+      const a1 = ((i + 0.28) / teeth) * CONFIG.twoPi;
+      const a2 = ((i + 0.52) / teeth) * CONFIG.twoPi;
+      const a3 = ((i + 0.78) / teeth) * CONFIG.twoPi;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      else ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+      ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+      ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+    }
+    ctx.closePath();
+
+    ctx.fillStyle = metalColor;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(184, 149, 93, 0.42)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Inner hub cutout & spokes
+    ctx.fillStyle = "#101915";
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.58, 0, CONFIG.twoPi);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(74, 222, 128, 0.28)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.strokeStyle = metalColor;
+    ctx.lineWidth = Math.max(3, radius * 0.14);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * radius * 0.62, Math.sin(a) * radius * 0.62);
+      ctx.stroke();
+    }
+
+    // Center brass axle bolt
+    ctx.fillStyle = "#b8955d";
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(4, radius * 0.14), 0, CONFIG.twoPi);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWindSculpture(x, y, radius, bladeCount, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Tall metallic mast / pedestal
+    ctx.strokeStyle = "rgba(110, 130, 120, 0.35)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, radius * 2.2);
+    ctx.stroke();
+
+    // Outer sculptural halo
+    ctx.strokeStyle = "rgba(74, 222, 128, 0.2)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 1.08, 0, CONFIG.twoPi);
+    ctx.stroke();
+
+    ctx.rotate(angle);
+    for (let i = 0; i < bladeCount; i++) {
+      ctx.save();
+      ctx.rotate((i * CONFIG.twoPi) / bladeCount);
+
+      // Curved metallic wind-vane sail
+      const grad = ctx.createLinearGradient(0, 0, radius, 0);
+      grad.addColorStop(0, "rgba(45, 62, 54, 0.9)");
+      grad.addColorStop(0.7, "rgba(74, 222, 128, 0.35)");
+      grad.addColorStop(1, "rgba(184, 149, 93, 0.55)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(radius * 0.45, -radius * 0.34, radius, -radius * 0.08);
+      ctx.quadraticCurveTo(radius * 0.52, radius * 0.18, 0, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(184, 149, 93, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Glowing emerald center hub
+    ctx.fillStyle = "#4ade80";
+    ctx.shadowColor = "rgba(74, 222, 128, 0.7)";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, CONFIG.twoPi);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEnvironmentGearsAndSculptures() {
+    const { width, cx, cy, ringRadius } = view;
+    const gearAngle = state.ringAngle * 1.2 + state.elapsed * 0.35;
+
+    // Interlocking perimeter gears hugging the collector housing
+    const leftGearX = cx - ringRadius * 1.16;
+    const rightGearX = cx + ringRadius * 1.16;
+    const gearSize = Math.max(24, ringRadius * 0.21);
+
+    drawGear(leftGearX, cy - ringRadius * 0.42, gearSize, 12, -gearAngle, "#27352f");
+    drawGear(rightGearX, cy + ringRadius * 0.42, gearSize, 12, gearAngle, "#27352f");
+    drawGear(cx - ringRadius * 1.08, cy + ringRadius * 0.58, gearSize * 0.68, 9, gearAngle * 1.4, "#313e36");
+    drawGear(cx + ringRadius * 1.08, cy - ringRadius * 0.58, gearSize * 0.68, 9, -gearAngle * 1.4, "#313e36");
+
+    // Flanking wind-powered kinetic sculptures (only when screen is wide enough)
+    if (width > ringRadius * 3.1) {
+      const sculptOffset = Math.min(width * 0.4, ringRadius * 1.72);
+      const sculptR = Math.max(36, ringRadius * 0.32);
+      drawWindSculpture(cx - sculptOffset, cy - ringRadius * 0.12, sculptR, 6, state.elapsed * 0.9 + state.ringAngle * 0.5);
+      drawWindSculpture(cx + sculptOffset, cy - ringRadius * 0.12, sculptR, 6, -state.elapsed * 0.9 - state.ringAngle * 0.5);
+    }
+  }
+
   function drawCentrifugeRing() {
     const { cx, cy, ringRadius, ringThickness } = view;
     const arcSpan = CONFIG.twoPi / SECTORS.length;
-    const gap = 0.055;
+    const gap = 0.065;
 
+    // 1) Heavy dark metallic collector housing track (clear outer boundary)
+    ctx.save();
+    ctx.strokeStyle = "#16201c";
+    ctx.lineWidth = ringThickness + 16;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringRadius, 0, CONFIG.twoPi);
+    ctx.stroke();
+
+    // Outer bronze-steel bevel ring
+    ctx.strokeStyle = "rgba(184, 149, 93, 0.55)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringRadius + ringThickness * 0.85, 0, CONFIG.twoPi);
+    ctx.stroke();
+
+    // Inner emerald energy rim
+    ctx.strokeStyle = input.boost ? "rgba(134, 239, 172, 0.85)" : "rgba(74, 222, 128, 0.38)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringRadius - ringThickness * 0.78, 0, CONFIG.twoPi);
+    ctx.stroke();
+
+    // Precision degree tick marks around outer housing
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = "rgba(238, 245, 240, 0.22)";
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 36; i++) {
+      const a = (i * CONFIG.twoPi) / 36;
+      const r0 = ringRadius + ringThickness * 0.95;
+      const r1 = r0 + (i % 3 === 0 ? 9 : 5);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2) Active color-coded collector gate arcs
     ctx.lineCap = "round";
     ctx.lineWidth = ringThickness;
-
     SECTORS.forEach((sector, index) => {
       const start = state.ringAngle + index * arcSpan + gap;
       const end = state.ringAngle + (index + 1) * arcSpan - gap;
@@ -595,19 +829,29 @@
       ctx.save();
       ctx.strokeStyle = sector.color;
       ctx.shadowColor = sector.glow;
-      ctx.shadowBlur = input.boost ? 22 : 12;
+      ctx.shadowBlur = input.boost ? 24 : 14;
       ctx.beginPath();
       ctx.arc(cx, cy, ringRadius, start, end);
       ctx.stroke();
       ctx.restore();
     });
 
-    // Outer metallic housing ring
-    ctx.strokeStyle = "rgba(232, 241, 255, 0.16)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, ringRadius + ringThickness * 0.78, 0, CONFIG.twoPi);
-    ctx.stroke();
+    // 3) Metallic brass clamp brackets dividing each gate sector
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(state.ringAngle);
+    for (let i = 0; i < SECTORS.length; i++) {
+      const a = i * arcSpan;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillStyle = "#b8955d";
+      ctx.strokeStyle = "#101714";
+      ctx.lineWidth = 2;
+      ctx.fillRect(ringRadius - ringThickness * 0.65, -4, ringThickness * 1.35, 8);
+      ctx.strokeRect(ringRadius - ringThickness * 0.65, -4, ringThickness * 1.35, 8);
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   function drawEmitterCore() {
