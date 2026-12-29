@@ -67,6 +67,12 @@
     btnRestart: document.getElementById("btnRestart"),
     menuOverlay: document.getElementById("menuOverlay"),
     pauseOverlay: document.getElementById("pauseOverlay"),
+    victoryOverlay: document.getElementById("victoryOverlay"),
+    victoryScore: document.getElementById("victoryScore"),
+    victoryOres: document.getElementById("victoryOres"),
+    victoryTime: document.getElementById("victoryTime"),
+    victoryCombo: document.getElementById("victoryCombo"),
+    btnContinue: document.getElementById("btnContinue"),
     gameOverOverlay: document.getElementById("gameOverOverlay"),
     finalScore: document.getElementById("finalScore"),
     finalBest: document.getElementById("finalBest"),
@@ -209,6 +215,8 @@
     // Tutorial Room state
     tutorial: false,
     tutStep: 0, // 0..4 (4 = complete)
+    levelTimeLeft: 90,
+    levelTarget: 5,
 
     // Spawner
     spawnTimer: 0.6,
@@ -410,6 +418,7 @@
     state.mode = mode;
     ui.menuOverlay.classList.toggle("hidden", mode !== "menu");
     ui.pauseOverlay.classList.toggle("hidden", mode !== "paused");
+    if (ui.victoryOverlay) ui.victoryOverlay.classList.toggle("hidden", mode !== "victory");
     ui.gameOverOverlay.classList.toggle("hidden", mode !== "gameover");
     ui.btnPause.disabled = mode !== "playing" && mode !== "paused";
     ui.btnPause.textContent = mode === "paused" ? "▶" : "⏸";
@@ -420,6 +429,9 @@
     resetState();
     state.tutorial = true;
     state.tutStep = 0;
+    state.levelTimeLeft = 90;
+    state.levelTarget = 5;
+    state.integrity = CONFIG.maxIntegrity;
     selectedDrumId = null;
     drums[0].ores = createDrumOres(6).map((o, i) => ({
       ...o,
@@ -469,6 +481,21 @@
     } else if (state.mode === "paused") {
       setMode("playing");
     }
+  }
+
+  function triggerVictory() {
+    setMode("victory");
+    Sound.wild();
+    if (ui.tutorialCard) ui.tutorialCard.classList.add("hidden");
+    if (state.score > state.best) {
+      state.best = state.score;
+      saveBestScore(state.best);
+    }
+    if (ui.victoryScore) ui.victoryScore.textContent = String(state.score);
+    if (ui.victoryOres) ui.victoryOres.textContent = String(state.captured);
+    if (ui.victoryTime) ui.victoryTime.textContent = formatTime(state.levelTimeLeft);
+    if (ui.victoryCombo) ui.victoryCombo.textContent = `x${state.maxCombo}`;
+    updateHUD();
   }
 
   function triggerGameOver() {
@@ -698,13 +725,24 @@
     // 9) Update wind gusts & lulls
     updateWind(dt);
 
-    // 10) Advance tutorial room steps
+    // 10) Advance tutorial room steps & countdown timer
     if (state.tutorial) {
+      state.levelTimeLeft = Math.max(0, state.levelTimeLeft - dt);
+      if (ui.timer) ui.timer.textContent = formatTime(state.levelTimeLeft);
       if (state.tutStep === 0 && selectedDrumId === "drum-a") state.tutStep = 1;
       else if (state.tutStep === 1 && Math.abs(drums[0].rotSpeed) >= 1.2) state.tutStep = 2;
       else if (state.tutStep === 2 && state.momentum >= 25) state.tutStep = 3;
-      else if (state.tutStep === 3 && state.captured >= 3) state.tutStep = 4;
+      else if (state.tutStep === 3 && state.captured >= state.levelTarget) state.tutStep = 4;
       updateTutorialUI();
+
+      if (state.captured >= state.levelTarget) {
+        triggerVictory();
+        return;
+      }
+      if (state.levelTimeLeft <= 0) {
+        triggerGameOver();
+        return;
+      }
     }
   }
 
@@ -1848,6 +1886,7 @@
     // UI buttons
     ui.btnStart.addEventListener("click", startGame);
     if (ui.btnTutorial) ui.btnTutorial.addEventListener("click", startTutorial);
+    if (ui.btnContinue) ui.btnContinue.addEventListener("click", startGame);
     if (ui.btnExitTutorial) ui.btnExitTutorial.addEventListener("click", startGame);
     ui.btnPause.addEventListener("click", togglePause);
     ui.btnResume.addEventListener("click", togglePause);
