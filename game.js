@@ -170,11 +170,14 @@
   const input = {
     left: false,
     right: false,
+    up: false,
+    down: false,
     boost: false,
     interact: false,
     pointerActive: false,
     pointerAngleOffset: 0,
     pointerLastAngle: 0,
+    hoverMechanism: null,
   };
 
   /* ------------------------------------------------------------------------
@@ -183,11 +186,15 @@
   const player = {
     x: 400,
     y: 500,
-    speed: 190, // logical px/s
+    vx: 0,
+    vy: 0,
+    speed: 220, // logical px/s
+    accel: 11,
     direction: 1, // 1 = right, -1 = left
     state: "idle", // "idle" | "walking" | "interacting"
     animTime: 0,
     interactTimer: 0,
+    activeMechanism: null,
   };
 
   function loadBestScore() {
@@ -537,28 +544,75 @@
   }
 
   function updatePlayer(dt) {
-    const deckY = Math.min(view.height - 18, view.cy + view.ringRadius * 0.88);
-    player.y = deckY;
-    player.animTime += dt;
+    const deckTop = Math.min(view.height - 40, view.cy + view.ringRadius * 0.72);
+    const deckBottom = view.height - 16;
+    const minX = 32;
+    const maxX = Math.max(minX + 10, view.width - 32);
+
+    const moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const moveY = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    const activeSpeed = player.speed * (input.boost ? 1.35 : 1);
+
+    // Normalize diagonal movement
+    let len = Math.hypot(moveX, moveY);
+    const targetVx = len > 0 ? (moveX / len) * activeSpeed : 0;
+    const targetVy = len > 0 ? (moveY / len) * (activeSpeed * 0.7) : 0;
+
+    // Smooth acceleration / deceleration
+    const blend = Math.min(1, player.accel * dt);
+    player.vx += (targetVx - player.vx) * blend;
+    player.vy += (targetVy - player.vy) * blend;
+
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // Strictly clamp inside playable area
+    player.x = Math.max(minX, Math.min(maxX, player.x));
+    player.y = Math.max(deckTop, Math.min(deckBottom, player.y));
+
+    const speedMag = Math.hypot(player.vx, player.vy);
+    player.animTime += dt * (speedMag > 12 ? 0.8 + speedMag / player.speed : 1);
+
+    if (moveX !== 0) {
+      player.direction = moveX > 0 ? 1 : -1;
+    }
 
     if (player.interactTimer > 0) {
       player.interactTimer = Math.max(0, player.interactTimer - dt);
       player.state = "interacting";
-      return;
-    }
-
-    const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    if (moveDir !== 0) {
-      player.direction = moveDir;
+    } else if (speedMag > 12) {
       player.state = "walking";
-      const activeSpeed = player.speed * (input.boost ? 1.4 : 1);
-      player.x += moveDir * activeSpeed * dt;
-      const minX = 36;
-      const maxX = Math.max(minX + 10, view.width - 36);
-      if (player.x < minX) player.x = minX;
-      if (player.x > maxX) player.x = maxX;
     } else {
       player.state = "idle";
+    }
+  }
+
+  function getMechanismAt(px, py) {
+    const { cx, cy, ringRadius } = view;
+    if (Math.hypot(px - cx, py - cy) < 34) {
+      return { id: "core", label: "EMITTER CORE", x: cx, y: cy };
+    }
+    const leftGear = { id: "gear-l", label: "LEFT GEAR", x: cx - ringRadius * 1.16, y: cy - ringRadius * 0.42 };
+    const rightGear = { id: "gear-r", label: "RIGHT GEAR", x: cx + ringRadius * 1.16, y: cy + ringRadius * 0.42 };
+    for (const g of [leftGear, rightGear]) {
+      if (Math.hypot(px - g.x, py - g.y) < Math.max(30, ringRadius * 0.24)) {
+        return g;
+      }
+    }
+    return null;
+  }
+
+  function activateMechanism(mech) {
+    player.activeMechanism = mech.id;
+    player.direction = mech.x >= player.x ? 1 : -1;
+    triggerPlayerInteract();
+    spawnPulse(mech.id === "core" ? 32 : view.ringRadius * 0.2, "#4ade80", 4);
+    spawnBurst(mech.x, mech.y, "#4ade80", 14, 50, 160);
+    if (mech.id === "core") {
+      state.corePulse = 1;
+      state.rpmDisplay = Math.min(999, state.rpmDisplay + 65);
+    } else {
+      state.angularVelocity += (mech.id === "gear-l" ? -1 : 1) * 1.8;
     }
   }
 
@@ -1126,12 +1180,14 @@
     window.addEventListener("resize", resizeCanvas);
 
     window.addEventListener("keydown", (e) => {
-      if (["ArrowLeft", "ArrowRight", "Space", " "].includes(e.key)) {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", " "].includes(e.key)) {
         e.preventDefault();
       }
       const k = e.key.toLowerCase();
       if (k === "arrowleft" || k === "a") input.left = true;
       if (k === "arrowright" || k === "d") input.right = true;
+      if (k === "arrowup" || k === "w") input.up = true;
+      if (k === "arrowdown" || k === "s") input.down = true;
       if (k === " " || k === "shift") input.boost = true;
       if ((k === "e" || k === "f") && state.mode === "playing") {
         triggerPlayerInteract();
@@ -1148,6 +1204,8 @@
       const k = e.key.toLowerCase();
       if (k === "arrowleft" || k === "a") input.left = false;
       if (k === "arrowright" || k === "d") input.right = false;
+      if (k === "arrowup" || k === "w") input.up = false;
+      if (k === "arrowdown" || k === "s") input.down = false;
       if (k === " " || k === "shift") input.boost = false;
     });
 
@@ -1159,6 +1217,14 @@
 
     canvas.addEventListener("pointerdown", (e) => {
       if (state.mode !== "playing") return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const mech = getMechanismAt(px, py);
+      if (mech) {
+        activateMechanism(mech);
+        return;
+      }
       input.pointerActive = true;
       const angle = getPointerAngle(e);
       input.pointerLastAngle = angle;
