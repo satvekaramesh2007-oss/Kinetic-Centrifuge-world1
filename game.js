@@ -219,6 +219,9 @@
     tutStep: 0, // 0..4 (4 = complete)
     levelTimeLeft: 90,
     levelTarget: 5,
+    laneWestCollected: 0,
+    laneEastCollected: 0,
+    laneTarget: 6,
 
     // Spawner
     spawnTimer: 0.6,
@@ -431,9 +434,12 @@
     resetState();
     state.level = 2;
     state.tutorial = false;
-    state.levelTimeLeft = 75;
+    state.levelTimeLeft = 60; // stricter Level 2 timer
     state.levelTarget = 12;
-    state.integrity = CONFIG.maxIntegrity;
+    state.laneWestCollected = 0;
+    state.laneEastCollected = 0;
+    state.laneTarget = 6;
+    state.integrity = 3; // stricter starting lives (3/4)
     selectedDrumId = "drum-a";
     drums[0].ores = createDrumOres(10);
     drums[1].ores = createDrumOres(10);
@@ -444,7 +450,12 @@
     wind.phase = "GUST";
     wind.targetStrength = 1.9;
     wind.timer = 3.5;
-    if (ui.tutorialCard) ui.tutorialCard.classList.add("hidden");
+    if (ui.tutorialCard) {
+      ui.tutorialCard.classList.remove("hidden");
+      ui.tutStepNum.textContent = "L2";
+      ui.tutTitle.textContent = "Dual-Lane Challenge (60s • 3 Hull)";
+      ui.tutDesc.textContent = "Collect 6 West ores (Cyan/Amber) and 6 East ores (Magenta/Emerald). Manage strong gusts!";
+    }
     setMode("playing");
   }
 
@@ -646,6 +657,10 @@
           const basePts = core.isWild ? 250 : 100;
           state.score += Math.round(basePts * state.combo * boostBonus);
           state.captured += 1;
+          if (state.level === 2 && !core.isWild) {
+            if (core.sectorIndex <= 1) state.laneWestCollected += 1;
+            else state.laneEastCollected += 1;
+          }
           state.combo = Math.min(12, state.combo + 1);
           if (state.combo > state.maxCombo) state.maxCombo = state.combo;
 
@@ -761,7 +776,11 @@
         else if (state.tutStep === 3 && state.captured >= state.levelTarget) state.tutStep = 4;
         updateTutorialUI();
       }
-      if (state.captured >= state.levelTarget) {
+      const levelDone =
+        state.level === 2
+          ? state.laneWestCollected >= state.laneTarget && state.laneEastCollected >= state.laneTarget
+          : state.captured >= state.levelTarget;
+      if (levelDone) {
         triggerVictory();
         return;
       }
@@ -1022,6 +1041,9 @@
 
   function getCurrentObjective() {
     if (drums.some((d) => d.stalled)) return "⚠ RESTART STALLED DRUM";
+    if (state.level === 2) {
+      return `W:${Math.min(state.laneTarget, state.laneWestCollected)}/${state.laneTarget} • E:${Math.min(state.laneTarget, state.laneEastCollected)}/${state.laneTarget}`;
+    }
     if (state.momentum < 25) return "BUILD MOMENTUM (25%+)";
     if (state.captured < 10) return `COLLECT ORES ${state.captured}/10`;
     if (state.captured < 25) return `REFINE ORES ${state.captured}/25`;
