@@ -144,11 +144,43 @@
               <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
             </div>
 
+            <div class="btn-row" style="flex-wrap:wrap; margin-bottom:10px;">
+              <button id="btnStart" class="primary-btn" type="button">PLAY</button>
+              <button id="btnTutorial" class="secondary-btn" type="button">LEVEL 1</button>
+              <button id="btnLevel2" class="secondary-btn" type="button">LEVEL 2</button>
+            </div>
             <div class="btn-row">
-            <button id="btnStart" class="primary-btn" type="button">PLAY</button>
-            <button id="btnTutorial" class="secondary-btn" type="button">LEVEL 1</button>
-            <button id="btnLevel2" class="secondary-btn" type="button">LEVEL 2</button>
+              <button id="btnHowToPlay" class="secondary-btn" type="button">HOW TO PLAY</button>
+              <button id="btnSoundSettings" class="secondary-btn" type="button">SOUND</button>
+            </div>
           </div>
+        </div>
+
+        <!-- How To Play Overlay -->
+        <div class="overlay hidden" id="howToOverlay">
+          <div class="panel compact">
+            <p class="eyebrow">OPERATOR MANUAL</p>
+            <h2>HOW TO PLAY</h2>
+            <p class="panel-desc" style="text-align:left;">
+              • <strong>Rotate Ring:</strong> A / D, ← / →, or drag on the canvas.<br/>
+              • <strong>Spin Drums:</strong> Click Drum A/B, use Q / R, or drag the speed slider.<br/>
+              • <strong>Build Momentum:</strong> Keep drums spinning during wind gusts. Click stalled drums to restart.<br/>
+              • <strong>Collect Ores:</strong> Match separated ore colors to their outer collector ring arcs.
+            </p>
+            <button id="btnCloseHowTo" class="primary-btn" type="button">BACK</button>
+          </div>
+        </div>
+
+        <!-- Sound Settings Overlay -->
+        <div class="overlay hidden" id="soundOverlay">
+          <div class="panel compact">
+            <p class="eyebrow">AUDIO CONSOLE</p>
+            <h2>SOUND SETTINGS</h2>
+            <p class="panel-desc">Toggle synthesized mechanical sound effects.</p>
+            <div class="btn-row" style="margin-bottom:16px;">
+              <button id="btnToggleSfx" class="secondary-btn" type="button">SFX: ON</button>
+            </div>
+            <button id="btnCloseSound" class="primary-btn" type="button">DONE</button>
           </div>
         </div>
 
@@ -157,9 +189,11 @@
           <div class="panel compact">
             <h2>TURBINE PAUSED</h2>
             <p class="panel-desc">Containment pressure held steady.</p>
-            <div class="btn-row">
+            <div class="btn-row" style="flex-wrap:wrap;">
               <button id="btnResume" class="primary-btn" type="button">RESUME</button>
               <button id="btnRestartFromPause" class="secondary-btn" type="button">RESTART</button>
+              <button id="btnPauseSound" class="secondary-btn" type="button">SOUND</button>
+              <button id="btnMainMenu" class="secondary-btn" type="button">MENU</button>
             </div>
           </div>
         </div>

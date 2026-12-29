@@ -57,6 +57,15 @@
     btnStart: document.getElementById("btnStart"),
     btnTutorial: document.getElementById("btnTutorial"),
     btnLevel2: document.getElementById("btnLevel2"),
+    btnHowToPlay: document.getElementById("btnHowToPlay"),
+    btnCloseHowTo: document.getElementById("btnCloseHowTo"),
+    howToOverlay: document.getElementById("howToOverlay"),
+    btnSoundSettings: document.getElementById("btnSoundSettings"),
+    btnCloseSound: document.getElementById("btnCloseSound"),
+    btnToggleSfx: document.getElementById("btnToggleSfx"),
+    btnPauseSound: document.getElementById("btnPauseSound"),
+    btnMainMenu: document.getElementById("btnMainMenu"),
+    soundOverlay: document.getElementById("soundOverlay"),
     btnExitTutorial: document.getElementById("btnExitTutorial"),
     tutorialCard: document.getElementById("tutorialCard"),
     tutStepNum: document.getElementById("tutStepNum"),
@@ -1951,6 +1960,34 @@
     ui.btnStart.addEventListener("click", startGame);
     if (ui.btnTutorial) ui.btnTutorial.addEventListener("click", startTutorial);
     if (ui.btnLevel2) ui.btnLevel2.addEventListener("click", startLevel2);
+    if (ui.btnHowToPlay) {
+      ui.btnHowToPlay.addEventListener("click", () => ui.howToOverlay.classList.remove("hidden"));
+    }
+    if (ui.btnCloseHowTo) {
+      ui.btnCloseHowTo.addEventListener("click", () => ui.howToOverlay.classList.add("hidden"));
+    }
+    const openSoundModal = () => {
+      if (ui.btnToggleSfx) ui.btnToggleSfx.textContent = Sound.enabled ? "SFX: ON" : "SFX: OFF";
+      ui.soundOverlay.classList.remove("hidden");
+    };
+    if (ui.btnSoundSettings) ui.btnSoundSettings.addEventListener("click", openSoundModal);
+    if (ui.btnPauseSound) ui.btnPauseSound.addEventListener("click", openSoundModal);
+    if (ui.btnCloseSound) {
+      ui.btnCloseSound.addEventListener("click", () => ui.soundOverlay.classList.add("hidden"));
+    }
+    if (ui.btnToggleSfx) {
+      ui.btnToggleSfx.addEventListener("click", () => {
+        Sound.enabled = !Sound.enabled;
+        ui.btnAudio.textContent = Sound.enabled ? "🔊" : "🔇";
+        ui.btnToggleSfx.textContent = Sound.enabled ? "SFX: ON" : "SFX: OFF";
+      });
+    }
+    if (ui.btnMainMenu) {
+      ui.btnMainMenu.addEventListener("click", () => {
+        if (ui.tutorialCard) ui.tutorialCard.classList.add("hidden");
+        setMode("menu");
+      });
+    }
     if (ui.btnContinue) {
       ui.btnContinue.addEventListener("click", () => {
         if (state.level === 1) startLevel2();
