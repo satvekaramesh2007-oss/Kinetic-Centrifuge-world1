@@ -171,9 +171,23 @@
     left: false,
     right: false,
     boost: false,
+    interact: false,
     pointerActive: false,
     pointerAngleOffset: 0,
     pointerLastAngle: 0,
+  };
+
+  /* ------------------------------------------------------------------------
+     Player Character (Wind-Wright Engineer exploring the mechanical deck)
+     ------------------------------------------------------------------------ */
+  const player = {
+    x: 400,
+    y: 500,
+    speed: 190, // logical px/s
+    direction: 1, // 1 = right, -1 = left
+    state: "idle", // "idle" | "walking" | "interacting"
+    animTime: 0,
+    interactTimer: 0,
   };
 
   function loadBestScore() {
@@ -206,6 +220,13 @@
     view.cy = view.height / 2;
     view.ringRadius = Math.max(92, Math.min(view.width, view.height) * 0.37);
     view.ringThickness = Math.max(12, Math.min(22, view.ringRadius * 0.085));
+
+    // Anchor player on the lower mechanical deck
+    const deckY = Math.min(view.height - 18, view.cy + view.ringRadius * 0.88);
+    player.y = deckY;
+    if (player.x < 40 || player.x > view.width - 40) {
+      player.x = view.cx;
+    }
 
     canvas.width = Math.floor(view.width * dpr);
     canvas.height = Math.floor(view.height * dpr);
@@ -510,6 +531,43 @@
     if (ui.timer) ui.timer.textContent = formatTime(state.elapsed);
     if (ui.momentum) ui.momentum.textContent = `${liveMomentumPct}%`;
     if (ui.momentumBar) ui.momentumBar.style.width = `${liveMomentumPct}%`;
+
+    // 7) Update animated player character on the mechanical deck
+    updatePlayer(dt);
+  }
+
+  function updatePlayer(dt) {
+    const deckY = Math.min(view.height - 18, view.cy + view.ringRadius * 0.88);
+    player.y = deckY;
+    player.animTime += dt;
+
+    if (player.interactTimer > 0) {
+      player.interactTimer = Math.max(0, player.interactTimer - dt);
+      player.state = "interacting";
+      return;
+    }
+
+    const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (moveDir !== 0) {
+      player.direction = moveDir;
+      player.state = "walking";
+      const activeSpeed = player.speed * (input.boost ? 1.4 : 1);
+      player.x += moveDir * activeSpeed * dt;
+      const minX = 36;
+      const maxX = Math.max(minX + 10, view.width - 36);
+      if (player.x < minX) player.x = minX;
+      if (player.x > maxX) player.x = maxX;
+    } else {
+      player.state = "idle";
+    }
+  }
+
+  function triggerPlayerInteract() {
+    if (player.interactTimer > 0.05) return;
+    player.interactTimer = 0.55;
+    player.state = "interacting";
+    spawnBurst(player.x + player.direction * 14, player.y - 24, "#4ade80", 12, 40, 120);
+    Sound.playTone(620, 0.12, "sine", 0.06, 920);
   }
 
   /* ------------------------------------------------------------------------
@@ -532,6 +590,7 @@
     drawEmitterCore();
     drawCores();
     drawParticles();
+    drawPlayer();
 
     ctx.restore();
 
@@ -921,6 +980,119 @@
     });
   }
 
+  function drawPlayer() {
+    const t = player.animTime;
+    const isWalking = player.state === "walking";
+    const isInteracting = player.state === "interacting";
+
+    // Idle breathing bob vs walking stride bob
+    const bobY = isWalking
+      ? -Math.abs(Math.sin(t * 12)) * 4
+      : isInteracting
+        ? -2
+        : Math.sin(t * 3.2) * 1.5;
+
+    const legSwing = isWalking ? Math.sin(t * 12) * 7 : 0;
+    const armSwing = isWalking ? -Math.sin(t * 12) * 6 : 0;
+    const lean = isWalking ? 0.09 * player.direction : 0;
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // Ground contact shadow on metallic deck
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 12, 3.5, 0, 0, CONFIG.twoPi);
+    ctx.fill();
+
+    // Expanding green kinetic ring during interaction animation
+    if (isInteracting) {
+      const p = 1 - player.interactTimer / 0.55;
+      ctx.save();
+      ctx.strokeStyle = "#4ade80";
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(player.direction * 14, -22, 10 + p * 26, 0, CONFIG.twoPi);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.translate(0, bobY);
+    ctx.rotate(lean);
+    ctx.scale(player.direction, 1);
+
+    // Legs
+    ctx.strokeStyle = "#2b3833";
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-3, -12);
+    ctx.lineTo(-3 - legSwing, -2);
+    ctx.moveTo(3, -12);
+    ctx.lineTo(3 + legSwing, -2);
+    ctx.stroke();
+
+    // Green energy backpack canister
+    ctx.fillStyle = "#18241e";
+    ctx.strokeStyle = "#b8955d";
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-11, -26, 6, 12);
+    ctx.strokeRect(-11, -26, 6, 12);
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(-9.5, -24, 3, 7);
+
+    // Metallic torso / coat
+    ctx.fillStyle = "#3c4d45";
+    ctx.strokeStyle = "#b8955d";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-6, -28, 12, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head / helmet
+    ctx.fillStyle = "#d8e4dc";
+    ctx.beginPath();
+    ctx.arc(0, -34, 7.5, 0, CONFIG.twoPi);
+    ctx.fill();
+    ctx.strokeStyle = "#283430";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Glowing emerald visor
+    ctx.fillStyle = "#4ade80";
+    ctx.shadowColor = "rgba(74, 222, 128, 0.85)";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.roundRect(1, -37, 6, 4, 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Front arm + tool wrench (raises when interacting)
+    ctx.strokeStyle = "#2f3d37";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(3, -24);
+    if (isInteracting) {
+      ctx.lineTo(13, -30 + Math.sin(t * 28) * 3);
+    } else {
+      ctx.lineTo(6 + armSwing, -15);
+    }
+    ctx.stroke();
+
+    if (isInteracting) {
+      ctx.strokeStyle = "#b8955d";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(13, -30);
+      ctx.lineTo(19, -36);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
   function drawParticles() {
     state.particles.forEach((p) => {
       const alpha = Math.max(0, p.life / p.maxLife);
@@ -961,6 +1133,9 @@
       if (k === "arrowleft" || k === "a") input.left = true;
       if (k === "arrowright" || k === "d") input.right = true;
       if (k === " " || k === "shift") input.boost = true;
+      if ((k === "e" || k === "f") && state.mode === "playing") {
+        triggerPlayerInteract();
+      }
       if ((k === "p" || k === "escape") && (state.mode === "playing" || state.mode === "paused")) {
         togglePause();
       }
