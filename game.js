@@ -71,6 +71,10 @@
     drumName: document.getElementById("drumName"),
     drumRotation: document.getElementById("drumRotation"),
     drumSpeed: document.getElementById("drumSpeed"),
+    drumSpeedSlider: document.getElementById("drumSpeedSlider"),
+    btnDrumCCW: document.getElementById("btnDrumCCW"),
+    btnDrumStop: document.getElementById("btnDrumStop"),
+    btnDrumCW: document.getElementById("btnDrumCW"),
     drumOresList: document.getElementById("drumOresList"),
     btnCloseInspector: document.getElementById("btnCloseInspector"),
   };
@@ -614,6 +618,9 @@
     ui.drumRotation.textContent = `${deg}°`;
     const rpm = Math.round(Math.abs(drum.rotSpeed) * (input.boost ? 1.5 : 1) * 60);
     ui.drumSpeed.textContent = `${rpm} RPM`;
+    if (ui.drumSpeedSlider && document.activeElement !== ui.drumSpeedSlider) {
+      ui.drumSpeedSlider.value = String(Math.max(-5, Math.min(5, drum.rotSpeed)));
+    }
 
     const counts = {};
     drum.ores.forEach((o) => {
@@ -1374,6 +1381,14 @@
       if ((k === "e" || k === "f") && state.mode === "playing") {
         triggerPlayerInteract();
       }
+      if (k === "q" && selectedDrumId) {
+        const d = drums.find((item) => item.id === selectedDrumId);
+        if (d) d.rotSpeed = Math.max(-5, d.rotSpeed - 0.5);
+      }
+      if (k === "r" && selectedDrumId) {
+        const d = drums.find((item) => item.id === selectedDrumId);
+        if (d) d.rotSpeed = Math.min(5, d.rotSpeed + 0.5);
+      }
       if ((k === "p" || k === "escape") && (state.mode === "playing" || state.mode === "paused")) {
         togglePause();
       }
@@ -1460,6 +1475,31 @@
       ui.btnCloseInspector.addEventListener("click", () => {
         selectedDrumId = null;
         ui.drumInspector.classList.add("hidden");
+      });
+    }
+
+    if (ui.drumSpeedSlider) {
+      ui.drumSpeedSlider.addEventListener("input", () => {
+        const d = drums.find((item) => item.id === selectedDrumId);
+        if (d) d.rotSpeed = Number(ui.drumSpeedSlider.value);
+      });
+    }
+    if (ui.btnDrumCCW) {
+      ui.btnDrumCCW.addEventListener("click", () => {
+        const d = drums.find((item) => item.id === selectedDrumId);
+        if (d) d.rotSpeed = Math.max(-5, d.rotSpeed - 0.75);
+      });
+    }
+    if (ui.btnDrumStop) {
+      ui.btnDrumStop.addEventListener("click", () => {
+        const d = drums.find((item) => item.id === selectedDrumId);
+        if (d) d.rotSpeed = 0;
+      });
+    }
+    if (ui.btnDrumCW) {
+      ui.btnDrumCW.addEventListener("click", () => {
+        const d = drums.find((item) => item.id === selectedDrumId);
+        if (d) d.rotSpeed = Math.min(5, d.rotSpeed + 0.75);
       });
     }
 

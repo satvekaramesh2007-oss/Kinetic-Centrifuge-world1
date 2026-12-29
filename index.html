@@ -94,6 +94,14 @@
             <span class="gauge-label">SPEED</span>
             <strong class="mono" id="drumSpeed">0 RPM</strong>
           </div>
+          <div class="inspector-control">
+            <input type="range" id="drumSpeedSlider" min="-5" max="5" step="0.25" value="0.85" aria-label="Drum spin speed" />
+            <div class="drum-btn-row">
+              <button type="button" class="mini-mech-btn" id="btnDrumCCW" title="Spin Left (Q)">⟲</button>
+              <button type="button" class="mini-mech-btn" id="btnDrumStop" title="Stop Drum">STOP</button>
+              <button type="button" class="mini-mech-btn" id="btnDrumCW" title="Spin Right (R)">⟳</button>
+            </div>
+          </div>
           <div class="inspector-ores" id="drumOresList"></div>
         </aside>
 

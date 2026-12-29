@@ -420,6 +420,41 @@ body {
   margin-bottom: 5px;
 }
 
+.inspector-control {
+  margin: 8px 0;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#drumSpeedSlider {
+  width: 100%;
+  accent-color: var(--energy-green);
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+.drum-btn-row {
+  display: flex;
+  gap: 5px;
+}
+
+.mini-mech-btn {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(184, 149, 93, 0.35);
+  background: linear-gradient(180deg, #27342f, #151d1a);
+  color: var(--text-main);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mini-mech-btn:hover {
+  border-color: var(--energy-green);
+  color: var(--energy-lime);
+}
+
 .inspector-ores {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
