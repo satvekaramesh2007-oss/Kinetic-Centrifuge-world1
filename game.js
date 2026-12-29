@@ -205,6 +205,8 @@
     cores: [],
     particles: [],
     pulses: [],
+    floatingTexts: [],
+    sectorFlash: [0, 0, 0, 0],
   };
 
   const input = {
@@ -369,6 +371,8 @@
     state.cores = [];
     state.particles = [];
     state.pulses = [];
+    state.floatingTexts = [];
+    state.sectorFlash = [0, 0, 0, 0];
     updateHUD();
   }
 
@@ -529,6 +533,15 @@
 
           spawnBurst(x, y, hitColor, core.isWild ? 24 : 14);
           spawnPulse(view.ringRadius, hitColor, core.isWild ? 6 : 3.5);
+          state.sectorFlash[hitSector] = 1;
+          state.floatingTexts.push({
+            x,
+            y,
+            text: core.isWild ? "+PLASMA" : "+1 ORE",
+            color: hitColor,
+            life: 0.85,
+            maxLife: 0.85,
+          });
           state.shake = Math.min(8, state.shake + (core.isWild ? 4 : 1.5));
         } else {
           state.integrity -= 1;
@@ -579,6 +592,17 @@
       if (pulse.alpha <= 0) {
         state.pulses.splice(i, 1);
       }
+    }
+
+    // 5b) Floating collection texts & collector arc flashes
+    for (let i = 0; i < state.sectorFlash.length; i++) {
+      state.sectorFlash[i] = Math.max(0, state.sectorFlash[i] - dt * 3.2);
+    }
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatingTexts[i];
+      ft.life -= dt;
+      ft.y -= dt * 42;
+      if (ft.life <= 0) state.floatingTexts.splice(i, 1);
     }
 
     // 6) Screen FX decay
@@ -786,6 +810,7 @@
     drawEmitterCore();
     drawCores();
     drawParticles();
+    drawFloatingTexts();
     drawPlayer();
 
     ctx.restore();
@@ -1172,15 +1197,16 @@
 
     // 2) Active color-coded collector gate arcs
     ctx.lineCap = "round";
-    ctx.lineWidth = ringThickness;
     SECTORS.forEach((sector, index) => {
       const start = state.ringAngle + index * arcSpan + gap;
       const end = state.ringAngle + (index + 1) * arcSpan - gap;
+      const flash = state.sectorFlash[index] || 0;
 
       ctx.save();
-      ctx.strokeStyle = sector.color;
+      ctx.lineWidth = ringThickness + flash * 8;
+      ctx.strokeStyle = flash > 0.35 ? "#ffffff" : sector.color;
       ctx.shadowColor = sector.glow;
-      ctx.shadowBlur = input.boost ? 24 : 14;
+      ctx.shadowBlur = (input.boost ? 24 : 14) + flash * 22;
       ctx.beginPath();
       ctx.arc(cx, cy, ringRadius, start, end);
       ctx.stroke();
@@ -1383,6 +1409,21 @@
     }
 
     ctx.restore();
+  }
+
+  function drawFloatingTexts() {
+    state.floatingTexts.forEach((ft) => {
+      const alpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ft.color;
+      ctx.shadowColor = ft.color;
+      ctx.shadowBlur = 10;
+      ctx.font = "800 12px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    });
   }
 
   function drawParticles() {
