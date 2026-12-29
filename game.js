@@ -103,8 +103,8 @@
   }
 
   const drums = [
-    { id: "drum-a", name: "DRUM A • WEST", x: 140, y: 420, radius: 44, angle: 0, rotSpeed: 0.85, ejectTimer: 1.8, flash: 0, ores: createDrumOres(10) },
-    { id: "drum-b", name: "DRUM B • EAST", x: 660, y: 420, radius: 44, angle: 1.2, rotSpeed: -0.7, ejectTimer: 2.2, flash: 0, ores: createDrumOres(12) },
+    { id: "drum-a", name: "DRUM A • WEST", x: 140, y: 420, radius: 44, angle: 0, rotSpeed: 0.85, ejectTimer: 1.8, flash: 0, stalled: false, ores: createDrumOres(10) },
+    { id: "drum-b", name: "DRUM B • EAST", x: 660, y: 420, radius: 44, angle: 1.2, rotSpeed: -0.7, ejectTimer: 2.2, flash: 0, stalled: false, ores: createDrumOres(12) },
   ];
   let selectedDrumId = null;
 
@@ -703,6 +703,20 @@
 
     let totalDrumSpin = 0;
     drums.forEach((d) => {
+      // Stalling drag during weak wind lulls or very low momentum
+      if (state.mode === "playing" && (wind.phase === "LULL" || state.momentum < 18)) {
+        const drag = wind.phase === "LULL" ? 0.34 : 0.18;
+        if (Math.abs(d.rotSpeed) > 0) {
+          d.rotSpeed *= Math.max(0, 1 - drag * dt);
+          if (Math.abs(d.rotSpeed) < 0.22) {
+            d.rotSpeed = 0;
+            d.stalled = true;
+          }
+        }
+      } else if (Math.abs(d.rotSpeed) >= 0.25) {
+        d.stalled = false;
+      }
+
       const boostFactor = input.boost ? 1.5 : 1;
       d.angle = normalizeAngle(d.angle + d.rotSpeed * boostFactor * dt);
       totalDrumSpin += Math.abs(d.rotSpeed);
@@ -768,7 +782,8 @@
     const deg = Math.round((drum.angle * 180) / Math.PI) % 360;
     ui.drumRotation.textContent = `${deg}°`;
     const rpm = Math.round(Math.abs(drum.rotSpeed) * (input.boost ? 1.5 : 1) * 60);
-    ui.drumSpeed.textContent = `${rpm} RPM`;
+    ui.drumSpeed.textContent = drum.stalled ? "STALLED" : `${rpm} RPM`;
+    ui.drumSpeed.style.color = drum.stalled ? "#f43f5e" : "";
     if (ui.drumSpeedSlider && document.activeElement !== ui.drumSpeedSlider) {
       ui.drumSpeedSlider.value = String(Math.max(-5, Math.min(5, drum.rotSpeed)));
     }
@@ -1185,8 +1200,18 @@
       ctx.save();
       ctx.translate(d.x, d.y);
 
-      // Selection halo or ejection flash
-      if (isSelected || d.flash > 0.05) {
+      // Selection halo, stalled warning, or ejection flash
+      if (d.stalled) {
+        const pulse = 0.55 + Math.sin(state.elapsed * 8) * 0.45;
+        ctx.strokeStyle = `rgba(244, 63, 94, ${pulse})`;
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = "rgba(244, 63, 94, 0.85)";
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.radius + 7, 0, CONFIG.twoPi);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      } else if (isSelected || d.flash > 0.05) {
         ctx.strokeStyle = d.flash > 0.05 ? "#86efac" : "#4ade80";
         ctx.lineWidth = d.flash > 0.05 ? 4 : 3;
         ctx.shadowColor = "rgba(74, 222, 128, 0.85)";
@@ -1235,10 +1260,21 @@
       ctx.fill();
 
       // Label below drum
-      ctx.fillStyle = isSelected ? "#86efac" : "#98aea1";
+      ctx.fillStyle = d.stalled ? "#f43f5e" : isSelected ? "#86efac" : "#98aea1";
       ctx.font = "700 9px ui-monospace, monospace";
       ctx.textAlign = "center";
       ctx.fillText(d.name.split(" • ")[0], 0, d.radius + 16);
+
+      // Warning badge above stalled drum
+      if (d.stalled) {
+        ctx.fillStyle = "rgba(244, 63, 94, 0.92)";
+        ctx.beginPath();
+        ctx.roundRect(-34, -d.radius - 26, 68, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 8px ui-monospace, monospace";
+        ctx.fillText("⚠ STALLED", 0, -d.radius - 15);
+      }
       ctx.restore();
     });
   }
@@ -1678,8 +1714,10 @@
       for (const drum of drums) {
         if (Math.hypot(px - drum.x, py - drum.y) <= drum.radius + 8) {
           selectedDrumId = drum.id;
-          const nudge = drum.rotSpeed >= 0 ? 0.35 : -0.35;
+          const nudge = drum.stalled ? (drum.id === "drum-a" ? 1.1 : -1.1) : drum.rotSpeed >= 0 ? 0.35 : -0.35;
+          drum.stalled = false;
           drum.rotSpeed = Math.max(-5, Math.min(5, drum.rotSpeed + nudge));
+          state.momentum = Math.min(100, state.momentum + 8);
           transferGearMomentum(drum.id, nudge);
           player.direction = drum.x >= player.x ? 1 : -1;
           triggerPlayerInteract();
