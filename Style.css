@@ -1,22 +1,30 @@
 /* ==========================================================================
-   Kinetic Centrifuge — Stylesheet
-   Responsive dark sci-fi layout with full-viewport canvas chamber
+   Kinetic Centrifuge — Nature-Inspired Industrial Mechanical Theme
+   Metallic brushed textures, warm bronze rivets, emerald green energy lighting
    ========================================================================== */
 
 :root {
-  --bg-deep: #060911;
-  --bg-panel: rgba(12, 18, 32, 0.86);
-  --border-subtle: rgba(120, 175, 255, 0.18);
-  --border-bright: rgba(56, 224, 255, 0.45);
-  --text-main: #e8f1ff;
-  --text-muted: #8ea4c8;
-  --accent-cyan: #22d3ee;
-  --accent-amber: #fbbf24;
-  --accent-magenta: #f43f5e;
-  --accent-emerald: #34d399;
-  --shadow-glow: 0 0 28px rgba(34, 211, 238, 0.18);
-  --radius-lg: 16px;
-  --radius-md: 10px;
+  --bg-forest: #0c1411;
+  --bg-slate: #131c1a;
+  --metal-dark: #1b2421;
+  --metal-mid: #283430;
+  --metal-light: #3c4b45;
+  --bronze-dim: #6e5a3e;
+  --bronze-bright: #b8955d;
+
+  --energy-green: #4ade80;
+  --energy-lime: #86efac;
+  --energy-deep: #15803d;
+  --energy-glow: rgba(74, 222, 128, 0.35);
+  --danger-rose: #f43f5e;
+
+  --text-main: #eef5f0;
+  --text-muted: #98aea1;
+  --border-metal: rgba(184, 149, 93, 0.28);
+  --border-energy: rgba(74, 222, 128, 0.48);
+
+  --radius-lg: 14px;
+  --radius-md: 9px;
   --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -34,12 +42,30 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, #0d1629 0%, var(--bg-deep) 70%);
   color: var(--text-main);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   touch-action: manipulation;
   user-select: none;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(34, 84, 52, 0.28) 0%, transparent 56%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(160deg, #101915 0%, var(--bg-forest) 55%, #070d0a 100%);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.accent-green {
+  color: var(--energy-green);
+  text-shadow: 0 0 10px var(--energy-glow);
 }
 
 .app-shell {
@@ -50,101 +76,203 @@ body {
   max-height: 100dvh;
 }
 
-/* ---------- Top HUD ---------- */
+/* ---------- Brushed Metal Surface Utility ---------- */
+.hud-bar,
+.control-bar {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #25302c 0%, #171f1c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 18px rgba(0, 0, 0, 0.45);
+  z-index: 10;
+}
+
+/* ---------- Top HUD Bar ---------- */
 .hud-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   padding: 10px 18px;
-  background: rgba(6, 10, 20, 0.78);
-  border-bottom: 1px solid var(--border-subtle);
-  backdrop-filter: blur(8px);
-  z-index: 10;
+  border-bottom: 1px solid var(--border-metal);
+  position: relative;
+}
+
+.hud-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(74, 222, 128, 0.25) 20%,
+    var(--energy-green) 50%,
+    rgba(74, 222, 128, 0.25) 80%,
+    transparent 100%
+  );
+  opacity: 0.7;
+  pointer-events: none;
 }
 
 .hud-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   flex-shrink: 0;
 }
 
-.brand-dot {
+.turbine-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--bronze-bright);
+  background: radial-gradient(circle, #193625 0%, #0f1714 75%);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8), 0 0 14px rgba(74, 222, 128, 0.28);
+  display: grid;
+  place-items: center;
+}
+
+.turbine-core {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent-cyan);
-  box-shadow: 0 0 12px var(--accent-cyan);
+  background: var(--energy-green);
+  box-shadow: 0 0 12px var(--energy-green);
 }
 
-.hud-brand h1 {
+.brand-text h1 {
   margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: 0.98rem;
+  font-weight: 800;
   letter-spacing: 0.14em;
   color: var(--text-main);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
 }
 
-.hud-stats {
+.brand-sub {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: var(--bronze-bright);
+  margin-top: 1px;
+}
+
+/* ---------- HUD Gauges (Timer / Momentum / Ores) ---------- */
+.hud-gauges {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
 }
 
-.stat-box {
+.gauge-plate {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  min-width: 62px;
-  padding: 4px 10px;
+  justify-content: center;
+  min-width: 92px;
+  padding: 5px 12px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, #101714 0%, #16201c 100%);
+  border: 1px solid rgba(184, 149, 93, 0.3);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-.stat-label {
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+.gauge-plate.compact-stat {
+  min-width: 72px;
+}
+
+.gauge-plate.gauge-momentum {
+  min-width: 146px;
+}
+
+.gauge-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gauge-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   color: var(--text-muted);
 }
 
-.stat-value {
-  font-family: var(--font-mono);
+.gauge-value {
   font-size: 0.98rem;
   font-weight: 700;
   line-height: 1.25;
+  color: var(--text-main);
 }
 
-.stat-value.accent {
-  color: var(--accent-cyan);
+.energy-bar {
+  width: 100%;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(74, 222, 128, 0.2);
+  overflow: hidden;
+}
+
+.energy-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--energy-deep), var(--energy-green), var(--energy-lime));
+  box-shadow: 0 0 10px var(--energy-green);
+  transition: width 80ms linear;
+}
+
+.ore-readout {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ore-gem {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--energy-lime), #16a34a);
+  box-shadow: 0 0 8px var(--energy-green);
+  display: inline-block;
 }
 
 .integrity-pips {
   display: flex;
-  gap: 5px;
+  gap: 4px;
   margin-top: 4px;
 }
 
 .pip {
-  width: 12px;
+  width: 11px;
   height: 8px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   transition: background 180ms ease, box-shadow 180ms ease;
 }
 
 .pip.active {
-  background: var(--accent-emerald);
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+  background: var(--energy-green);
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
 }
 
 .pip.low {
-  background: var(--accent-magenta);
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.75);
+  background: var(--danger-rose);
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.8);
 }
 
 .hud-actions {
@@ -154,42 +282,75 @@ body {
   flex-shrink: 0;
 }
 
-.icon-btn {
+.mech-btn {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-metal);
+  background: linear-gradient(180deg, #2b3833 0%, #19221e 100%);
   color: var(--text-main);
   font-size: 1rem;
   cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, transform 100ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.4);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 100ms ease;
 }
 
-.icon-btn:hover:not(:disabled) {
-  border-color: var(--border-bright);
-  background: rgba(34, 211, 238, 0.12);
+.mech-btn:hover:not(:disabled) {
+  border-color: var(--border-energy);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
 }
 
-.icon-btn:active:not(:disabled) {
+.mech-btn:active:not(:disabled) {
   transform: scale(0.95);
 }
 
-.icon-btn:disabled {
+.mech-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-/* ---------- Main Canvas Stage ---------- */
+/* ---------- Main Canvas Viewport Frame ---------- */
 .stage-wrap {
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
+
+.viewport-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-metal);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(22, 50, 35, 0.32) 0%, rgba(7, 13, 10, 0.96) 76%);
+  box-shadow:
+    inset 0 0 36px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1px rgba(74, 222, 128, 0.22),
+    0 0 24px rgba(74, 222, 128, 0.08);
+  overflow: hidden;
+}
+
+/* Corner Brass Rivets */
+.rivet {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d6b67c, #5f4b30);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  z-index: 15;
+  pointer-events: none;
+}
+.rivet.tl { top: 8px; left: 8px; }
+.rivet.tr { top: 8px; right: 8px; }
+.rivet.bl { bottom: 8px; left: 8px; }
+.rivet.br { bottom: 8px; right: 8px; }
 
 #gameCanvas {
   display: block;
@@ -211,7 +372,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(4, 7, 14, 0.56);
+  background: rgba(6, 12, 9, 0.68);
   backdrop-filter: blur(6px);
   z-index: 20;
   transition: opacity 200ms ease;
@@ -226,9 +387,17 @@ body {
   width: min(460px, 100%);
   padding: 28px 26px;
   border-radius: var(--radius-lg);
-  background: var(--bg-panel);
-  border: 1px solid var(--border-bright);
-  box-shadow: var(--shadow-glow), 0 20px 50px rgba(0, 0, 0, 0.55);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.02) 0px,
+      rgba(255, 255, 255, 0.02) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(165deg, rgba(30, 42, 37, 0.96) 0%, rgba(15, 22, 19, 0.96) 100%);
+  border: 1px solid var(--border-energy);
+  box-shadow: 0 0 32px rgba(74, 222, 128, 0.16), 0 22px 52px rgba(0, 0, 0, 0.65);
   text-align: center;
 }
 
@@ -238,25 +407,25 @@ body {
 
 .eyebrow {
   margin: 0 0 8px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: var(--accent-cyan);
+  color: var(--energy-green);
 }
 
 .eyebrow.danger {
-  color: var(--accent-magenta);
+  color: var(--danger-rose);
 }
 
 .panel h2 {
   margin: 0 0 10px;
-  font-size: 1.55rem;
-  letter-spacing: 0.08em;
+  font-size: 1.5rem;
+  letter-spacing: 0.1em;
 }
 
 .panel-desc {
   margin: 0 0 18px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -275,9 +444,9 @@ body {
   gap: 6px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: 0.78rem;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(184, 149, 93, 0.2);
+  font-size: 0.76rem;
   color: var(--text-muted);
 }
 
@@ -292,10 +461,10 @@ kbd {
   padding: 2px 6px;
   border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--text-main);
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.68rem;
+  color: var(--energy-lime);
+  background: rgba(74, 222, 128, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.3);
 }
 
 .summary-grid {
@@ -308,8 +477,8 @@ kbd {
 .summary-cell {
   padding: 12px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(184, 149, 93, 0.22);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -329,50 +498,69 @@ kbd {
 
 .primary-btn,
 .secondary-btn {
-  padding: 12px 22px;
+  padding: 12px 24px;
   border-radius: var(--radius-md);
-  font-size: 0.88rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   cursor: pointer;
   transition: transform 120ms ease, box-shadow 160ms ease, background 160ms ease;
 }
 
 .primary-btn {
-  border: none;
-  color: #041019;
-  background: linear-gradient(135deg, #22d3ee, #34d399);
-  box-shadow: 0 0 20px rgba(34, 211, 238, 0.32);
+  border: 1px solid rgba(134, 239, 172, 0.7);
+  color: #05160c;
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  box-shadow: 0 0 22px rgba(74, 222, 128, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .primary-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 0 26px rgba(34, 211, 238, 0.5);
+  box-shadow: 0 0 28px rgba(74, 222, 128, 0.55);
 }
 
 .secondary-btn {
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-metal);
   color: var(--text-main);
-  background: rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, #2b3833, #19221e);
 }
 
 .secondary-btn:hover {
-  border-color: var(--border-bright);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--border-energy);
 }
 
-/* ---------- Footer Control Bar ---------- */
+/* ---------- Bottom Control Deck ---------- */
 .control-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 8px 18px;
-  background: rgba(6, 10, 20, 0.78);
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-metal);
   font-size: 0.78rem;
   color: var(--text-muted);
-  z-index: 10;
+}
+
+.deck-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--energy-green);
+  box-shadow: 0 0 8px var(--energy-green);
+}
+
+.deck-status strong {
+  color: var(--text-main);
+}
+
+.sep {
+  opacity: 0.35;
 }
 
 .touch-controls {
@@ -382,66 +570,72 @@ kbd {
 }
 
 .touch-btn {
-  min-width: 46px;
+  min-width: 48px;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-metal);
+  background: linear-gradient(180deg, #2a3631 0%, #18201d 100%);
   color: var(--text-main);
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
   touch-action: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .touch-btn:active,
 .touch-btn.active {
-  background: rgba(34, 211, 238, 0.22);
-  border-color: var(--accent-cyan);
+  border-color: var(--energy-green);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.35);
+  color: var(--energy-lime);
 }
 
 .touch-btn.boost {
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
-  color: var(--accent-amber);
-  border-color: rgba(251, 191, 36, 0.35);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--energy-green);
+  border-color: rgba(74, 222, 128, 0.38);
 }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 720px) {
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 860px) {
   .hud-bar {
     flex-wrap: wrap;
     padding: 8px 12px;
   }
 
   .hud-brand h1 {
-    font-size: 0.8rem;
+    font-size: 0.84rem;
   }
 
-  .stat-box {
-    min-width: 52px;
-    padding: 3px 7px;
+  .gauge-plate {
+    min-width: 78px;
+    padding: 4px 9px;
   }
 
-  .stat-value {
-    font-size: 0.88rem;
+  .gauge-plate.gauge-momentum {
+    min-width: 118px;
+  }
+}
+
+@media (max-width: 640px) {
+  .stage-wrap {
+    padding: 8px;
   }
 
-  .control-bar {
-    flex-direction: column;
-    align-items: center;
-    padding: 8px 12px;
-    gap: 6px;
-  }
-
-  .hint-text {
-    font-size: 0.7rem;
-    text-align: center;
+  .brand-sub {
+    display: none;
   }
 
   .controls-grid {
     grid-template-columns: 1fr;
+  }
+
+  .control-bar {
+    flex-direction: column;
+    padding: 8px 12px;
+    gap: 8px;
   }
 
   .touch-controls {
@@ -452,6 +646,6 @@ kbd {
   .touch-btn {
     flex: 1;
     max-width: 120px;
-    height: 42px;
+    height: 40px;
   }
 }

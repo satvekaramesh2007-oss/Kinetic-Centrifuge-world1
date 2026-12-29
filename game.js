@@ -42,6 +42,10 @@
   const ctx = canvas.getContext("2d");
 
   const ui = {
+    timer: document.getElementById("hudTimer"),
+    momentum: document.getElementById("hudMomentum"),
+    momentumBar: document.getElementById("momentumBar"),
+    ores: document.getElementById("hudOres"),
     score: document.getElementById("hudScore"),
     best: document.getElementById("hudBest"),
     combo: document.getElementById("hudCombo"),
@@ -327,7 +331,19 @@
   /* ------------------------------------------------------------------------
      8. HUD Sync
      ------------------------------------------------------------------------ */
+  function formatTime(seconds) {
+    const total = Math.max(0, Math.floor(seconds));
+    const mins = String(Math.floor(total / 60)).padStart(2, "0");
+    const secs = String(total % 60).padStart(2, "0");
+    return `${mins}:${secs}`;
+  }
+
   function updateHUD() {
+    const momentumPct = Math.min(100, Math.round((state.rpmDisplay / 360) * 100));
+    if (ui.timer) ui.timer.textContent = formatTime(state.elapsed);
+    if (ui.momentum) ui.momentum.textContent = `${momentumPct}%`;
+    if (ui.momentumBar) ui.momentumBar.style.width = `${momentumPct}%`;
+    if (ui.ores) ui.ores.textContent = String(state.captured);
     ui.score.textContent = String(state.score);
     ui.best.textContent = String(state.best);
     ui.combo.textContent = `x${state.combo}`;
@@ -490,6 +506,10 @@
     state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.1);
     state.corePulse = Math.max(0, state.corePulse - dt * 3.5);
     ui.rpm.textContent = String(Math.round(state.rpmDisplay));
+    const liveMomentumPct = Math.min(100, Math.round((state.rpmDisplay / 360) * 100));
+    if (ui.timer) ui.timer.textContent = formatTime(state.elapsed);
+    if (ui.momentum) ui.momentum.textContent = `${liveMomentumPct}%`;
+    if (ui.momentumBar) ui.momentumBar.style.width = `${liveMomentumPct}%`;
   }
 
   /* ------------------------------------------------------------------------

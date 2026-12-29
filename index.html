@@ -3,38 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kinetic Centrifuge</title>
+  <title>Kinetic Centrifuge — Wind-Powered Refinery</title>
   <link rel="stylesheet" href="Style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top HUD Bar -->
-    <header class="hud-bar" aria-label="Game status">
+    <!-- Top Wind-Powered Mechanical HUD -->
+    <header class="hud-bar" aria-label="Turbine telemetry">
       <div class="hud-brand">
-        <span class="brand-dot"></span>
-        <h1>KINETIC CENTRIFUGE</h1>
+        <div class="turbine-badge" aria-hidden="true">
+          <span class="turbine-core"></span>
+        </div>
+        <div class="brand-text">
+          <h1>KINETIC CENTRIFUGE</h1>
+          <span class="brand-sub">AEOLIAN ORE REFINERY • MK-IV</span>
+        </div>
       </div>
 
-      <div class="hud-stats">
-        <div class="stat-box">
-          <span class="stat-label">SCORE</span>
-          <span class="stat-value" id="hudScore">0</span>
+      <div class="hud-gauges">
+        <!-- Timer -->
+        <div class="gauge-plate" title="Elapsed Run Time">
+          <span class="gauge-label">TIMER</span>
+          <span class="gauge-value mono" id="hudTimer">00:00</span>
         </div>
-        <div class="stat-box">
-          <span class="stat-label">BEST</span>
-          <span class="stat-value" id="hudBest">0</span>
+
+        <!-- Momentum with live green energy bar -->
+        <div class="gauge-plate gauge-momentum" title="Wind-Driven Rotor Momentum">
+          <div class="gauge-row">
+            <span class="gauge-label">MOMENTUM</span>
+            <span class="gauge-value mono accent-green" id="hudMomentum">0%</span>
+          </div>
+          <div class="energy-bar" aria-hidden="true">
+            <div class="energy-bar-fill" id="momentumBar"></div>
+          </div>
         </div>
-        <div class="stat-box">
-          <span class="stat-label">COMBO</span>
-          <span class="stat-value accent" id="hudCombo">x1</span>
+
+        <!-- Collected Ores -->
+        <div class="gauge-plate" title="Refined Ores Collected">
+          <span class="gauge-label">COLLECTED ORES</span>
+          <div class="ore-readout">
+            <span class="ore-gem" aria-hidden="true"></span>
+            <span class="gauge-value mono" id="hudOres">0</span>
+          </div>
         </div>
-        <div class="stat-box">
-          <span class="stat-label">RPM</span>
-          <span class="stat-value" id="hudRpm">0</span>
+
+        <!-- Compact secondary readouts kept for gameplay loop -->
+        <div class="gauge-plate compact-stat" title="Current Score">
+          <span class="gauge-label">SCORE</span>
+          <span class="gauge-value mono" id="hudScore">0</span>
         </div>
-        <div class="stat-box integrity-box">
-          <span class="stat-label">SHIELD</span>
-          <div class="integrity-pips" id="hudIntegrity" aria-label="Shield integrity">
+
+        <div class="gauge-plate compact-stat" title="Shield Integrity">
+          <span class="gauge-label">HULL</span>
+          <div class="integrity-pips" id="hudIntegrity" aria-label="Hull integrity">
             <span class="pip active"></span>
             <span class="pip active"></span>
             <span class="pip active"></span>
@@ -44,82 +65,97 @@
       </div>
 
       <div class="hud-actions">
-        <button id="btnAudio" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
-        <button id="btnPause" class="icon-btn" type="button" title="Pause" aria-label="Pause" disabled>⏸</button>
+        <button id="btnAudio" class="mech-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btnPause" class="mech-btn" type="button" title="Pause" aria-label="Pause" disabled>⏸</button>
       </div>
     </header>
 
-    <!-- Main Canvas Area -->
+    <!-- Main Metallic Canvas Viewport -->
     <main class="stage-wrap">
-      <canvas id="gameCanvas"></canvas>
+      <div class="viewport-frame">
+        <span class="rivet tl" aria-hidden="true"></span>
+        <span class="rivet tr" aria-hidden="true"></span>
+        <span class="rivet bl" aria-hidden="true"></span>
+        <span class="rivet br" aria-hidden="true"></span>
 
-      <!-- Start / Menu Overlay -->
-      <div class="overlay" id="menuOverlay">
-        <div class="panel">
-          <p class="eyebrow">CONTAINMENT LAB 01</p>
-          <h2>KINETIC CENTRIFUGE</h2>
-          <p class="panel-desc">
-            Rotate the containment ring to catch outward-flying isotopes in their matching color arc.
-            Hold boost to spin up centrifugal velocity for bonus multipliers.
-          </p>
+        <canvas id="gameCanvas"></canvas>
 
-          <div class="controls-grid">
-            <div class="control-item"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd><span>Rotate Ring</span></div>
-            <div class="control-item"><kbd>Space</kbd> / <kbd>Hold</kbd><span>Kinetic Boost</span></div>
-            <div class="control-item"><kbd>Drag</kbd><span>Aim Directly</span></div>
-            <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
-          </div>
+        <!-- Start / Menu Overlay -->
+        <div class="overlay" id="menuOverlay">
+          <div class="panel">
+            <p class="eyebrow">SECTOR 04 • WIND-POWERED CHAMBER</p>
+            <h2>KINETIC CENTRIFUGE</h2>
+            <p class="panel-desc">
+              Harness the turbine to spin the containment ring. Sort outward-flung ores into matching
+              color gates and build green kinetic momentum for higher yields.
+            </p>
 
-          <button id="btnStart" class="primary-btn" type="button">START CENTRIFUGE</button>
-        </div>
-      </div>
+            <div class="controls-grid">
+              <div class="control-item"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd><span>Rotate Ring</span></div>
+              <div class="control-item"><kbd>Space</kbd> / <kbd>Hold</kbd><span>Wind Boost</span></div>
+              <div class="control-item"><kbd>Drag</kbd><span>Aim Directly</span></div>
+              <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
+            </div>
 
-      <!-- Pause Overlay -->
-      <div class="overlay hidden" id="pauseOverlay">
-        <div class="panel compact">
-          <h2>PAUSED</h2>
-          <p class="panel-desc">Containment field stabilized.</p>
-          <div class="btn-row">
-            <button id="btnResume" class="primary-btn" type="button">RESUME</button>
-            <button id="btnRestartFromPause" class="secondary-btn" type="button">RESTART</button>
+            <button id="btnStart" class="primary-btn" type="button">ENGAGE TURBINE</button>
           </div>
         </div>
-      </div>
 
-      <!-- Game Over Overlay -->
-      <div class="overlay hidden" id="gameOverOverlay">
-        <div class="panel compact">
-          <p class="eyebrow danger">CONTAINMENT BREACH</p>
-          <h2>RUN COMPLETE</h2>
-          <div class="summary-grid">
-            <div class="summary-cell">
-              <span class="stat-label">FINAL SCORE</span>
-              <strong id="finalScore">0</strong>
-            </div>
-            <div class="summary-cell">
-              <span class="stat-label">BEST SCORE</span>
-              <strong id="finalBest">0</strong>
-            </div>
-            <div class="summary-cell">
-              <span class="stat-label">CAPTURED</span>
-              <strong id="finalCaptured">0</strong>
-            </div>
-            <div class="summary-cell">
-              <span class="stat-label">MAX COMBO</span>
-              <strong id="finalMaxCombo">x1</strong>
+        <!-- Pause Overlay -->
+        <div class="overlay hidden" id="pauseOverlay">
+          <div class="panel compact">
+            <h2>TURBINE PAUSED</h2>
+            <p class="panel-desc">Containment pressure held steady.</p>
+            <div class="btn-row">
+              <button id="btnResume" class="primary-btn" type="button">RESUME</button>
+              <button id="btnRestartFromPause" class="secondary-btn" type="button">RESTART</button>
             </div>
           </div>
-          <button id="btnRestart" class="primary-btn" type="button">RUN AGAIN</button>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div class="overlay hidden" id="gameOverOverlay">
+          <div class="panel compact">
+            <p class="eyebrow danger">CONTAINMENT BREACH</p>
+            <h2>SHIFT COMPLETE</h2>
+            <div class="summary-grid">
+              <div class="summary-cell">
+                <span class="gauge-label">FINAL SCORE</span>
+                <strong id="finalScore">0</strong>
+              </div>
+              <div class="summary-cell">
+                <span class="gauge-label">BEST SCORE</span>
+                <strong id="finalBest">0</strong>
+              </div>
+              <div class="summary-cell">
+                <span class="gauge-label">ORES COLLECTED</span>
+                <strong id="finalCaptured">0</strong>
+              </div>
+              <div class="summary-cell">
+                <span class="gauge-label">MAX COMBO</span>
+                <strong id="finalMaxCombo">x1</strong>
+              </div>
+            </div>
+            <button id="btnRestart" class="primary-btn" type="button">RESTART SHIFT</button>
+          </div>
         </div>
       </div>
     </main>
 
-    <!-- Bottom Touch / Quick Controls Bar -->
+    <!-- Bottom Status & Controls Deck -->
     <footer class="control-bar">
-      <div class="hint-text">Match isotope color to ring gate • Gold cores match any gate</div>
+      <div class="deck-status">
+        <span class="status-led" aria-hidden="true"></span>
+        <span>BEST: <strong id="hudBest" class="mono">0</strong></span>
+        <span class="sep">•</span>
+        <span>COMBO: <strong id="hudCombo" class="mono accent-green">x1</strong></span>
+        <span class="sep">•</span>
+        <span>RPM: <strong id="hudRpm" class="mono">0</strong></span>
+      </div>
+
       <div class="touch-controls">
         <button id="touchLeft" class="touch-btn" type="button" aria-label="Rotate Left">⟲</button>
-        <button id="touchBoost" class="touch-btn boost" type="button" aria-label="Kinetic Boost">BOOST</button>
+        <button id="touchBoost" class="touch-btn boost" type="button" aria-label="Wind Boost">BOOST</button>
         <button id="touchRight" class="touch-btn" type="button" aria-label="Rotate Right">⟳</button>
       </div>
     </footer>
