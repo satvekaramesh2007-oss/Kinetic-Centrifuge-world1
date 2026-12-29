@@ -56,6 +56,7 @@
     btnPause: document.getElementById("btnPause"),
     btnStart: document.getElementById("btnStart"),
     btnTutorial: document.getElementById("btnTutorial"),
+    btnLevel2: document.getElementById("btnLevel2"),
     btnExitTutorial: document.getElementById("btnExitTutorial"),
     tutorialCard: document.getElementById("tutorialCard"),
     tutStepNum: document.getElementById("tutStepNum"),
@@ -212,7 +213,8 @@
     flashAlpha: 0,
     corePulse: 0,
 
-    // Tutorial Room state
+    // Level & Tutorial Room state
+    level: 0, // 0 = Endless, 1 = Tutorial Room, 2 = Dual-Sculpture Split Chamber
     tutorial: false,
     tutStep: 0, // 0..4 (4 = complete)
     levelTimeLeft: 90,
@@ -424,9 +426,32 @@
     ui.btnPause.textContent = mode === "paused" ? "▶" : "⏸";
   }
 
+  function startLevel2() {
+    Sound.ensure();
+    resetState();
+    state.level = 2;
+    state.tutorial = false;
+    state.levelTimeLeft = 75;
+    state.levelTarget = 12;
+    state.integrity = CONFIG.maxIntegrity;
+    selectedDrumId = "drum-a";
+    drums[0].ores = createDrumOres(10);
+    drums[1].ores = createDrumOres(10);
+    drums[0].rotSpeed = 1.05;
+    drums[1].rotSpeed = -0.9;
+    drums[0].stalled = false;
+    drums[1].stalled = false;
+    wind.phase = "GUST";
+    wind.targetStrength = 1.9;
+    wind.timer = 3.5;
+    if (ui.tutorialCard) ui.tutorialCard.classList.add("hidden");
+    setMode("playing");
+  }
+
   function startTutorial() {
     Sound.ensure();
     resetState();
+    state.level = 1;
     state.tutorial = true;
     state.tutStep = 0;
     state.levelTimeLeft = 90;
@@ -725,16 +750,17 @@
     // 9) Update wind gusts & lulls
     updateWind(dt);
 
-    // 10) Advance tutorial room steps & countdown timer
-    if (state.tutorial) {
+    // 10) Level timers & victory checks
+    if (state.level === 1 || state.level === 2) {
       state.levelTimeLeft = Math.max(0, state.levelTimeLeft - dt);
       if (ui.timer) ui.timer.textContent = formatTime(state.levelTimeLeft);
-      if (state.tutStep === 0 && selectedDrumId === "drum-a") state.tutStep = 1;
-      else if (state.tutStep === 1 && Math.abs(drums[0].rotSpeed) >= 1.2) state.tutStep = 2;
-      else if (state.tutStep === 2 && state.momentum >= 25) state.tutStep = 3;
-      else if (state.tutStep === 3 && state.captured >= state.levelTarget) state.tutStep = 4;
-      updateTutorialUI();
-
+      if (state.level === 1 && state.tutorial) {
+        if (state.tutStep === 0 && selectedDrumId === "drum-a") state.tutStep = 1;
+        else if (state.tutStep === 1 && Math.abs(drums[0].rotSpeed) >= 1.2) state.tutStep = 2;
+        else if (state.tutStep === 2 && state.momentum >= 25) state.tutStep = 3;
+        else if (state.tutStep === 3 && state.captured >= state.levelTarget) state.tutStep = 4;
+        updateTutorialUI();
+      }
       if (state.captured >= state.levelTarget) {
         triggerVictory();
         return;
@@ -1077,14 +1103,30 @@
     }
     ctx.restore();
 
-    // 3) Lower mechanical deck / horizon platform
+    // 3) Lower mechanical deck / horizon platform (split lands in Level 2)
     const deckY = Math.min(height - 18, cy + ringRadius * 0.88);
     ctx.save();
     const deckGrad = ctx.createLinearGradient(0, deckY, 0, height);
     deckGrad.addColorStop(0, "rgba(42, 56, 50, 0.85)");
     deckGrad.addColorStop(1, "rgba(12, 18, 15, 0.96)");
     ctx.fillStyle = deckGrad;
-    ctx.fillRect(0, deckY, width, height - deckY);
+    if (state.level === 2) {
+      const gapW = Math.min(180, width * 0.22);
+      const leftW = cx - gapW / 2;
+      ctx.fillRect(0, deckY, leftW, height - deckY);
+      ctx.fillRect(cx + gapW / 2, deckY, width - (cx + gapW / 2), height - deckY);
+      // Glowing emerald chasm conduit bridging the split platforms
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(leftW, deckY + 8);
+      ctx.lineTo(cx + gapW / 2, deckY + 8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.fillRect(0, deckY, width, height - deckY);
+    }
 
     // Top metallic rail & green energy conduit on deck
     ctx.fillStyle = "rgba(184, 149, 93, 0.5)";
@@ -1886,7 +1928,13 @@
     // UI buttons
     ui.btnStart.addEventListener("click", startGame);
     if (ui.btnTutorial) ui.btnTutorial.addEventListener("click", startTutorial);
-    if (ui.btnContinue) ui.btnContinue.addEventListener("click", startGame);
+    if (ui.btnLevel2) ui.btnLevel2.addEventListener("click", startLevel2);
+    if (ui.btnContinue) {
+      ui.btnContinue.addEventListener("click", () => {
+        if (state.level === 1) startLevel2();
+        else startGame();
+      });
+    }
     if (ui.btnExitTutorial) ui.btnExitTutorial.addEventListener("click", startGame);
     ui.btnPause.addEventListener("click", togglePause);
     ui.btnResume.addEventListener("click", togglePause);
